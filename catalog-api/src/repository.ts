@@ -313,7 +313,8 @@ export async function databaseReachable() {
   try {
     await prisma.$queryRaw`SELECT 1`
     return true
-  } catch {
+  } catch (error) {
+    console.error('Database health check failed', error)
     return false
   }
 }
