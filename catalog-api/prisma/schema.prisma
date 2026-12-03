@@ -1,0 +1,268 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model capability {
+  pk                           BigInt                   @id @default(autoincrement())
+  id                           String                   @unique
+  schema_version               String
+  name                         String
+  capability_type              capability_type
+  capability_version           String?
+  description                  String?
+  intended_audience            String[]                 @default([])
+  keywords                     String[]                 @default([])
+  documentation                String?
+  limitations                  Json?
+  classification_category      String?
+  classification_subcategories String[]                 @default([])
+  source_type                  source_type
+  source_url                   String?
+  source_path                  String?
+  source_repository_id         String?
+  source_status                String?
+  source_updated_at            DateTime?                @db.Date
+  source_registry              String?
+  source_identifier            String?
+  source_description           String?
+  owner_name                   String?
+  owner_contact                String?
+  owner_affiliation            affiliation?
+  license_expression           String?
+  license_text                 String?
+  license_url                  String?
+  license_scope                license_scope?
+  cost_model                   cost_model?
+  cost_details                 String?
+  cost_url                     String?
+  lifecycle_status             lifecycle_status?
+  deprecation_reason           String?
+  deprecation_replaced_by      String?
+  deprecation_sunset_date      DateTime?                @db.Date
+  maturity                     maturity?
+  last_updated                 DateTime?                @db.Date
+  risk_tier                    risk_tier
+  assessment_reference         Json?
+  setup_declared               Boolean                  @default(false)
+  platform_compatibility       String[]                 @default([])
+  dependencies_declared        Boolean                  @default(false)
+  components                   Json?
+  parent                       Json?
+  embedded_components          Json?
+  relations                    Json?
+  provenance                   Json?
+  extensions                   Json                     @default("{}")
+  search_vector                Unsupported("tsvector")?
+  capability_dependency        capability_dependency[]
+  capability_interface         capability_interface[]
+  capability_publication       capability_publication[]
+  capability_runtime           capability_runtime[]
+  capability_setup             capability_setup[]
+  capability_use_case          capability_use_case[]
+
+  @@index([owner_affiliation], map: "capability_affiliation_idx")
+  @@index([classification_category], map: "capability_category_idx")
+  @@index([components(ops: JsonbPathOps)], type: Gin)
+  @@index([cost_model], map: "capability_cost_idx")
+  @@index([lifecycle_status], map: "capability_lifecycle_idx")
+  @@index([maturity])
+  @@index([platform_compatibility], map: "capability_platform_idx", type: Gin)
+  @@index([source_repository_id], map: "capability_repository_idx")
+  @@index([risk_tier], map: "capability_risk_idx")
+  @@index([source_url, source_path], map: "capability_source_idx")
+  @@index([source_type])
+  @@index([capability_type], map: "capability_type_idx")
+  @@index([search_vector], map: "capability_search_idx", type: Gin)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model capability_dependency {
+  capability_pk BigInt
+  position      Int        @db.SmallInt
+  target_id     String
+  capability    capability @relation(fields: [capability_pk], references: [pk], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([capability_pk, position])
+  @@index([target_id], map: "capability_dependency_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model capability_interface {
+  capability_pk BigInt
+  position      Int             @db.SmallInt
+  type          interface_type?
+  transport     String?
+  spec_version  String?
+  contract_ref  String?
+  description   String?
+  inputs        Json?
+  outputs       Json?
+  capability    capability      @relation(fields: [capability_pk], references: [pk], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([capability_pk, position])
+  @@index([type, capability_pk], map: "capability_interface_type_idx")
+}
+
+model capability_publication {
+  capability_pk  BigInt
+  position       Int              @db.SmallInt
+  kind           publication_kind
+  locator        String
+  native_name    String?
+  native_version String?
+  version_scheme version_scheme?
+  status         String?
+  status_message String?
+  updated_at     DateTime?        @db.Date
+  verified_by    String?
+  capability     capability       @relation(fields: [capability_pk], references: [pk], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([capability_pk, position])
+  @@index([kind, locator], map: "capability_publication_idx")
+}
+
+model capability_runtime {
+  capability_pk BigInt
+  position      Int           @db.SmallInt
+  kind          runtime_kind?
+  detail        String?
+  capability    capability    @relation(fields: [capability_pk], references: [pk], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([capability_pk, position])
+  @@index([kind, capability_pk], map: "capability_runtime_kind_idx")
+}
+
+model capability_setup {
+  capability_pk BigInt
+  position      Int        @db.SmallInt
+  name          String?
+  description   String?
+  secret        Boolean?
+  required      Boolean?
+  capability    capability @relation(fields: [capability_pk], references: [pk], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([capability_pk, position])
+}
+
+model capability_use_case {
+  capability_pk BigInt
+  position      Int        @db.SmallInt
+  title         String
+  description   String?
+  capability    capability @relation(fields: [capability_pk], references: [pk], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([capability_pk, position])
+}
+
+model category {
+  code        String        @id
+  covers      String
+  subcategory subcategory[]
+}
+
+model subcategory {
+  category_code String
+  code          String
+  category      category @relation(fields: [category_code], references: [code], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([category_code, code])
+}
+
+enum affiliation {
+  internal
+  external
+}
+
+enum capability_type {
+  skill
+  mcp_server
+  agent
+}
+
+enum cost_model {
+  free
+  included
+  subscription
+  usage_based
+  chargeback
+  other
+}
+
+enum interface_type {
+  mcp
+  a2a
+  openapi
+  agent_skill
+  cli
+  library
+  ui
+  other
+}
+
+enum license_scope {
+  capability
+  repository
+}
+
+enum lifecycle_status {
+  experimental
+  active
+  deprecated
+  retired
+}
+
+enum maturity {
+  prototype
+  pilot
+  production
+}
+
+enum publication_kind {
+  package
+  container_image
+  registry_entry
+  marketplace_entry
+  hosted_endpoint
+  repository
+  other
+}
+
+enum risk_tier {
+  unassessed
+  low
+  medium
+  high
+}
+
+enum runtime_kind {
+  local_process
+  container
+  hosted_service
+  agent_host
+  ci_runner
+  other
+}
+
+enum source_type {
+  repository
+  registry
+  provider
+  other
+}
+
+enum version_scheme {
+  semver
+  pep440
+  calver
+  commit
+  tag
+  floating
+  unversioned
+  other
+}

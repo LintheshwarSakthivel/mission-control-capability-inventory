@@ -1,0 +1,47 @@
+# Real public capability, researched 2026-11-16. Sources:
+#   - https://github.com/anthropics/skills/blob/main/skills/algorithmic-art/SKILL.md (name, description, two-step philosophy + p5.js process, self-contained HTML artifact output)
+#   - https://github.com/anthropics/skills/blob/main/skills/algorithmic-art/LICENSE.txt (Apache License 2.0 in the skill folder)
+#   - https://github.com/anthropics/skills/blob/main/README.md (demonstration disclaimer; Claude Code / Claude.ai / API usage; plugin install command)
+#   - https://github.com/anthropics/skills/blob/main/.claude-plugin/marketplace.json (skill is in plugin "example-skills" of marketplace "anthropic-agent-skills")
+#   - https://api.github.com/repos/anthropics/skills (repository id 1061953414; issues enabled)
+#   - https://api.github.com/orgs/anthropics (organisation display name "Anthropic")
+# x-classification assigned by Mission 2 using standard 2.3.
+# Judgement calls:
+#   - The publication is the "example-skills" plugin that bundles this skill; it is not a skill-only listing.
+#   - setup omitted: the SKILL.md says the produced artifact needs no setup (p5.js from CDN), but says nothing about the skill's own prerequisites.
+#   - The "create original art rather than copying existing artists' work" instruction is recorded as a limitation, as stated in the SKILL.md description.
+#   - capabilityVersion omitted: the SKILL.md declares no version.
+schemaVersion: "0.1"
+id: anthropic/algorithmic-art
+name: Algorithmic Art
+capabilityType: skill
+description: Creates original generative (algorithmic) art with p5.js, using seeded randomness and interactive parameter exploration - first writing an algorithmic philosophy, then expressing it as a self-contained interactive HTML artifact. Used for code-based art, flow fields and particle systems.
+source:
+  type: repository
+  url: https://github.com/anthropics/skills
+  path: skills/algorithmic-art
+  repositoryId: "1061953414"
+publications:
+  - { kind: marketplace_entry, locator: "example-skills@anthropic-agent-skills" }
+owner: { name: Anthropic, contact: https://github.com/anthropics/skills/issues, affiliation: external }
+license: { expression: Apache-2.0, scope: capability }
+riskTier: unassessed
+documentation: https://github.com/anthropics/skills/blob/main/skills/algorithmic-art/SKILL.md
+interfaces:
+  - type: agent_skill
+    contractRef: https://github.com/anthropics/skills/blob/main/skills/algorithmic-art/SKILL.md
+runtime:
+  - kind: agent_host
+supportedUseCases:
+  - { title: Write an algorithmic philosophy, description: "Create a .md manifesto for a generative aesthetic movement" }
+  - { title: Generate p5.js art, description: "Express the philosophy as p5.js generative code with seeded randomness" }
+  - { title: Build an interactive art viewer, description: "Produce a single self-contained HTML artifact with parameter controls that runs in claude.ai or any browser" }
+keywords: [generative-art, algorithmic-art, p5js, creative-coding, flow-fields, particle-systems, seeded-randomness, example-skills]
+platformCompatibility: [claude-code, claude-ai, claude-api]
+limitations:
+  - "Provided for demonstration and educational purposes; the behaviour of Claude's built-in capabilities may differ from this implementation (repository README disclaimer)."
+  - "Intended to create original algorithmic art, not copies of existing artists' work, to avoid copyright violations."
+lastUpdated: "2026-11-16"
+x-classification:
+  category: content_creation
+  subcategories: [content_creation.image_generation, content_creation.design]

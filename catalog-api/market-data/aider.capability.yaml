@@ -1,0 +1,96 @@
+# Real public capability, researched 2026-11-16. Sources:
+#   - https://api.github.com/repos/Aider-AI/aider (numeric id 638629097, license Apache-2.0, not archived, homepage aider.chat)
+#   - https://raw.githubusercontent.com/Aider-AI/aider/HEAD/README.md (features: repo map, git commits, lint/test and fix, IDE watch mode; install and usage)
+#   - https://pypi.org/pypi/aider-chat/json (package aider-chat, version 0.86.2, requires Python >=3.10,<3.13)
+#   - https://aider.chat/docs/install/docker.html (images paulgauthier/aider and paulgauthier/aider-full; /run and /voice caveats in Docker)
+#   - https://aider.chat/docs/config/api-keys.html (OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY, DEEPSEEK_API_KEY)
+#   - https://aider.chat/docs/usage/browser.html (experimental browser UI via aider --browser)
+# x-classification assigned by Mission 2 using standard 2.3.
+# Judgement calls:
+#   - Aider is an interactive "AI pair programmer". It is recorded as an agent because it works towards a coding goal
+#     by planning and applying multi-file edits, running linters and tests and fixing the problems they report, and
+#     committing changes to git, using an LLM of the user's choice.
+#   - capabilityVersion uses the PyPI release 0.86.2 (SemVer form); the latest GitHub release tag fetched was v0.86.0.
+#   - Container image versions were not fetched, so no nativeVersion is given for the Docker publications.
+schemaVersion: "0.1"
+id: aider-ai/aider
+name: Aider
+capabilityType: agent
+capabilityVersion: "0.86.2"
+description: >-
+  AI pair programming in the terminal. Aider works with cloud and local LLMs to start new projects or change existing
+  codebases: it builds a map of the whole repository, edits code in 100+ languages, automatically commits changes to
+  git with sensible messages, lints and tests after each change and fixes the problems found, and can be driven from
+  an IDE through code comments.
+source:
+  type: repository
+  url: https://github.com/Aider-AI/aider
+  repositoryId: "638629097"
+publications:
+  - kind: package
+    locator: pkg:pypi/aider-chat
+    nativeName: aider-chat
+    nativeVersion: "0.86.2"
+    versionScheme: pep440
+  - kind: container_image
+    locator: paulgauthier/aider
+    nativeName: paulgauthier/aider
+  - kind: container_image
+    locator: paulgauthier/aider-full
+    nativeName: paulgauthier/aider-full
+owner:
+  name: Aider-AI
+  contact: https://github.com/Aider-AI/aider/issues
+  affiliation: external
+license:
+  expression: Apache-2.0
+  scope: repository
+documentation: https://aider.chat/docs/usage.html
+riskTier: unassessed
+interfaces:
+  - type: cli
+    description: The aider command, run inside a git repository, e.g. aider --model sonnet --api-key anthropic=<key>.
+  - type: ui
+    description: Experimental browser UI launched with aider --browser.
+runtime:
+  - kind: local_process
+    detail: Installed with python -m pip install aider-install && aider-install (or pip install aider-chat); runs in the user's project directory.
+  - kind: container
+    detail: docker run -it --volume $(pwd):/app paulgauthier/aider (or paulgauthier/aider-full with all optional extras).
+setup:
+  - name: OPENAI_API_KEY
+    description: OpenAI API key; can also be passed with --openai-api-key, a .env file or .aider.conf.yml.
+    secret: true
+    required: false
+  - name: ANTHROPIC_API_KEY
+    description: Anthropic API key; can also be passed with --anthropic-api-key.
+    secret: true
+    required: false
+  - name: GEMINI_API_KEY
+    description: Google Gemini API key; --api-key gemini=<key> sets it.
+    secret: true
+    required: false
+  - name: OPENROUTER_API_KEY
+    description: OpenRouter API key; --api-key openrouter=<key> sets it.
+    secret: true
+    required: false
+  - name: DEEPSEEK_API_KEY
+    description: DeepSeek API key; --api-key deepseek=<key> sets it.
+    secret: true
+    required: false
+supportedUseCases:
+  - title: Pair program in an existing codebase
+    description: Ask for features, bug fixes or test cases and let aider edit the code and commit the changes to git.
+  - title: Lint and test after each change
+    description: Aider runs linters and test suites after editing and can fix the problems they detect.
+  - title: Code from the IDE
+    description: Add comments to code in any editor and aider acts on them (watch mode).
+keywords: [pair-programming, terminal, git, coding-agent, llm, voice-to-code]
+limitations:
+  - In the Docker image, the in-chat /run command executes shell commands inside the container rather than on the local machine, which can make running project tests tricky.
+  - In the Docker image, /voice does not work unless the container can access the host's audio device.
+  - The browser UI is described as experimental.
+lastUpdated: "2026-11-16"
+x-classification:
+  category: software_engineering
+  subcategories: [software_engineering.code_generation, software_engineering.version_control, software_engineering.testing]

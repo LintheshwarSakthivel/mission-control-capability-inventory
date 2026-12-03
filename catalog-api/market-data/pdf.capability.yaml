@@ -1,0 +1,54 @@
+# Real public capability, researched 2026-11-16. Sources:
+#   - https://github.com/anthropics/skills/blob/main/skills/pdf/SKILL.md (name, description, Python libraries and CLI tools, ReportLab subscript caveat)
+#   - https://github.com/anthropics/skills/blob/main/skills/pdf/LICENSE.txt (Apache License 2.0 in the skill folder)
+#   - https://github.com/anthropics/skills/blob/main/README.md (doc skills stated as Apache 2.0; demonstration disclaimer; Claude Code / Claude.ai / API usage; plugin install command)
+#   - https://github.com/anthropics/skills/blob/main/.claude-plugin/marketplace.json (skill is in plugin "document-skills" of marketplace "anthropic-agent-skills")
+#   - https://api.github.com/repos/anthropics/skills (repository id 1061953414; repo has no root licence; issues enabled)
+#   - https://api.github.com/orgs/anthropics (organisation display name "Anthropic")
+# x-classification assigned by Mission 2 using standard 2.3.
+# Judgement calls:
+#   - The publication is the "document-skills" plugin that bundles this skill (with docx, pptx, xlsx); it is not a skill-only listing.
+#   - Setup entries list the libraries/tools the SKILL.md uses; "required" is set only where the SKILL.md says "Requires".
+#   - capabilityVersion omitted: the SKILL.md declares no version (marketplace metadata version 1.0.0 is for the marketplace, not the skill).
+schemaVersion: "0.1"
+id: anthropic/pdf
+name: PDF
+capabilityType: skill
+description: Handles PDF work for an AI assistant - reading and extracting text and tables, merging and splitting files, rotating pages, adding watermarks, creating new PDFs, filling forms, encrypting and decrypting, extracting images, and running OCR on scanned PDFs to make them searchable.
+source:
+  type: repository
+  url: https://github.com/anthropics/skills
+  path: skills/pdf
+  repositoryId: "1061953414"
+publications:
+  - { kind: marketplace_entry, locator: "document-skills@anthropic-agent-skills" }
+owner: { name: Anthropic, contact: https://github.com/anthropics/skills/issues, affiliation: external }
+license: { expression: Apache-2.0, scope: capability }
+riskTier: unassessed
+documentation: https://github.com/anthropics/skills/blob/main/skills/pdf/SKILL.md
+interfaces:
+  - type: agent_skill
+    contractRef: https://github.com/anthropics/skills/blob/main/skills/pdf/SKILL.md
+runtime:
+  - kind: agent_host
+setup:
+  - { name: python packages, description: "pypdf, pdfplumber and reportlab are used for reading, extracting, merging/splitting and creating PDFs" }
+  - { name: ocr packages, description: "OCR of scanned PDFs requires pytesseract and pdf2image (pip install pytesseract pdf2image)", required: false }
+  - { name: command-line tools, description: "pdftotext/pdfimages (poppler-utils), qpdf, and pdftk (if available) are documented as command-line alternatives" }
+supportedUseCases:
+  - { title: Extract text and tables, description: "Read PDFs and extract text and tables, e.g. with pdfplumber" }
+  - { title: "Merge, split and rotate PDFs" }
+  - { title: Create PDFs, description: "Generate new PDF documents with reportlab" }
+  - { title: Fill PDF forms, description: "Fill PDF forms following the bundled FORMS.md instructions" }
+  - { title: "Watermark, encrypt and decrypt PDFs" }
+  - { title: Extract images from PDFs }
+  - { title: OCR scanned PDFs, description: "Convert scanned pages to images and OCR them to make them searchable" }
+keywords: [pdf, pdf-forms, text-extraction, table-extraction, ocr, merge, split, watermark, encryption, document-skills]
+platformCompatibility: [claude-code, claude-ai, claude-api]
+limitations:
+  - "Provided for demonstration and educational purposes; the behaviour of Claude's built-in capabilities may differ from this implementation (repository README disclaimer)."
+  - "Unicode subscript/superscript characters must not be used in ReportLab PDFs; the built-in fonts lack these glyphs and render them as black boxes."
+lastUpdated: "2026-11-16"
+x-classification:
+  category: document_processing
+  subcategories: [document_processing.parsing, document_processing.generation, document_processing.ocr, document_processing.other]

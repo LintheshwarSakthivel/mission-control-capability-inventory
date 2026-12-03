@@ -1,0 +1,63 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: mission2-catalog-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-capability_catalog}
+      POSTGRES_USER: ${POSTGRES_USER:-catalog_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-catalog_dev_password}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - catalog-data:/var/lib/postgresql/data
+      # Runs once, on first start with an empty volume.
+      - ./db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  catalog-seed:
+    profiles: ["app"]
+    build:
+      context: ./catalog-api
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-catalog_admin}:${POSTGRES_PASSWORD:-catalog_dev_password}@postgres:5432/${POSTGRES_DB:-capability_catalog}?schema=catalog
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: sh -c "npm run seed && npm run seed:market-data"
+    restart: "no"
+  catalog-api:
+    profiles: ["app"]
+    build:
+      context: ./catalog-api
+      dockerfile: Dockerfile
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-catalog_admin}:${POSTGRES_PASSWORD:-catalog_dev_password}@postgres:5432/${POSTGRES_DB:-capability_catalog}?schema=catalog
+    depends_on:
+      postgres:
+        condition: service_healthy
+      catalog-seed:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:3000:3000"
+  catalog-ui:
+    profiles: ["app"]
+    build:
+      context: ./catalog-ui
+      dockerfile: Dockerfile
+    environment:
+      API_PROXY_TARGET: http://catalog-api:3000
+    depends_on:
+      catalog-api:
+        condition: service_started
+    ports:
+      - "127.0.0.1:5173:5173"
+
+volumes:
+  catalog-data:

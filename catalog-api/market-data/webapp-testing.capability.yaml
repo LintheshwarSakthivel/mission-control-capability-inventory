@@ -1,0 +1,50 @@
+# Real public capability, researched 2026-11-16. Sources:
+#   - https://github.com/anthropics/skills/blob/main/skills/webapp-testing/SKILL.md (name, description, Python Playwright approach, with_server.py helper, examples)
+#   - https://github.com/anthropics/skills/blob/main/skills/webapp-testing/LICENSE.txt (Apache License 2.0 in the skill folder)
+#   - https://github.com/anthropics/skills/blob/main/README.md (demonstration disclaimer; Claude Code / Claude.ai / API usage; plugin install command)
+#   - https://github.com/anthropics/skills/blob/main/.claude-plugin/marketplace.json (skill is in plugin "example-skills" of marketplace "anthropic-agent-skills")
+#   - https://api.github.com/repos/anthropics/skills (repository id 1061953414; issues enabled)
+#   - https://api.github.com/orgs/anthropics (organisation display name "Anthropic")
+# x-classification assigned by Mission 2 using standard 2.3.
+# Judgement calls:
+#   - The publication is the "example-skills" plugin that bundles this skill with other example skills; it is not a skill-only listing.
+#   - Playwright for Python marked required because the SKILL.md says to write native Python Playwright scripts; no install command or version is given.
+#   - capabilityVersion omitted: the SKILL.md declares no version.
+schemaVersion: "0.1"
+id: anthropic/webapp-testing
+name: Web App Testing
+capabilityType: skill
+description: Toolkit for interacting with and testing local web applications using Python Playwright scripts - verifying frontend functionality, debugging UI behaviour, capturing browser screenshots and viewing browser logs, with a helper script that manages local server lifecycles.
+source:
+  type: repository
+  url: https://github.com/anthropics/skills
+  path: skills/webapp-testing
+  repositoryId: "1061953414"
+publications:
+  - { kind: marketplace_entry, locator: "example-skills@anthropic-agent-skills" }
+owner: { name: Anthropic, contact: https://github.com/anthropics/skills/issues, affiliation: external }
+license: { expression: Apache-2.0, scope: capability }
+riskTier: unassessed
+documentation: https://github.com/anthropics/skills/blob/main/skills/webapp-testing/SKILL.md
+interfaces:
+  - type: agent_skill
+    contractRef: https://github.com/anthropics/skills/blob/main/skills/webapp-testing/SKILL.md
+runtime:
+  - kind: agent_host
+setup:
+  - { name: playwright for python, description: "Tests are written as native Python Playwright scripts (sync_playwright, headless Chromium)", required: true }
+supportedUseCases:
+  - { title: Verify frontend functionality, description: "Automate a local web app in a headless browser to check that it works" }
+  - { title: Debug UI behaviour, description: "Inspect the rendered DOM and identify selectors before acting" }
+  - { title: Capture browser screenshots }
+  - { title: View browser console logs }
+  - { title: Manage local servers during tests, description: "scripts/with_server.py starts one or more servers (e.g. backend and frontend) before running the automation" }
+keywords: [playwright, web-testing, browser-automation, frontend, screenshots, console-logs, python, example-skills]
+platformCompatibility: [claude-code, claude-ai, claude-api]
+limitations:
+  - "Provided for demonstration and educational purposes; the behaviour of Claude's built-in capabilities may differ from this implementation (repository README disclaimer)."
+  - Designed for local web applications.
+lastUpdated: "2026-11-16"
+x-classification:
+  category: web_browser
+  subcategories: [web_browser.web_testing, web_browser.browser_automation]

@@ -1,0 +1,55 @@
+# Real public capability, researched 2026-11-16. Sources:
+#   - https://docs.stripe.com/mcp (description, hosted URL https://mcp.stripe.com, OAuth and agent API key
+#     authentication, client setup for Cursor, Claude Code, Claude Desktop, Codex, ChatGPT, VS Code, tool list,
+#     30 November 2026 key migration, human confirmation for some actions)
+#   - https://github.com/stripe/ai (README: Stripe hosts the remote MCP server; @stripe/mcp local package deprecated; MIT)
+#   - https://registry.modelcontextprotocol.io/v0/servers?search=com.stripe/mcp&version=latest (version 0.2.4, status
+#     active, remote https://mcp.stripe.com over streamable-http, repository github.com/stripe/agent-toolkit)
+#   - https://registry.npmjs.org/@stripe%2Fmcp/latest (0.3.4, marked deprecated: "connect directly to Stripe MCP")
+# x-classification assigned by Mission 2 using standard 2.3.
+# Judgement calls:
+#   - source.type provider: the hosted server's source code is not published; stripe/ai (formerly stripe/agent-toolkit)
+#     holds only plugins, skills and the deprecated local proxy.
+#   - The deprecated npm package @stripe/mcp (a local proxy to the hosted server) is not recorded as a publication of this
+#     capability. No license (hosted service; the MIT licence covers the stripe/ai repository, not the server).
+#   - No setup entries: the agent API key is supplied in an Authorization header under any variable name the user picks.
+#   - No costInformation: the MCP docs state no pricing for the server itself.
+schemaVersion: "0.1"
+id: stripe/stripe-mcp
+name: Stripe MCP
+capabilityType: mcp_server
+description: >-
+  Stripe's hosted MCP server gives AI agents tools to work with the Stripe API (customers, charges, refunds,
+  payment intents, products, prices, subscriptions and more), run analytics queries, use Treasury and Atlas
+  features, and search the Stripe knowledge base, including documentation and support articles.
+source:
+  type: provider
+  url: https://docs.stripe.com/mcp
+publications:
+  - { kind: registry_entry, locator: com.stripe/mcp, nativeVersion: "0.2.4", versionScheme: semver, status: active }
+  - { kind: hosted_endpoint, locator: "https://mcp.stripe.com" }
+owner: { name: Stripe, contact: mcp@stripe.com, affiliation: external }
+riskTier: unassessed
+documentation: https://docs.stripe.com/mcp
+interfaces:
+  - type: mcp
+    transport: streamable-http
+runtime:
+  - { kind: hosted_service, detail: "Hosted by Stripe at https://mcp.stripe.com; OAuth for interactive clients, or an agent API key as a Bearer token" }
+supportedUseCases:
+  - { title: Call the Stripe API, description: "Search API methods, get parameter details, and read or write data with Stripe API methods (stripe_api_search, stripe_api_details, stripe_api_read, stripe_api_write)." }
+  - { title: Account information, description: "Retrieve the connected Stripe account." }
+  - { title: Analytics and reporting, description: "Find and query metrics, analyse subscriptions and billing, run financial reports (preview)." }
+  - { title: Treasury money movement, description: "Balance summaries, currency conversion, sending and transferring money, with human confirmation (public preview)." }
+  - { title: Company formation with Atlas, description: "Prepare or resume a Stripe Atlas application for a Delaware C corporation or LLC." }
+  - { title: Documentation search and integration planning, description: "Search Stripe documentation and get guidance on which Stripe products to use for an integration." }
+keywords: [stripe, payments, billing, subscriptions, refunds, treasury, fintech, oauth]
+platformCompatibility: [cursor, claude-code, claude-desktop, codex, chatgpt, vs-code]
+limitations:
+  - "From December 2026 the server stops accepting full-access secret keys and restricted API keys without the Agent tag; use agent API keys or OAuth."
+  - "Some actions (for example creating refunds, sending money) require human confirmation."
+  - "Organisation-managed devices or networks may block connections to mcp.stripe.com."
+lastUpdated: "2026-11-16"
+x-classification:
+  category: business_operations
+  subcategories: [business_operations.finance]

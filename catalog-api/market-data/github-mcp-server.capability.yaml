@@ -1,0 +1,69 @@
+# Real public capability, researched 2026-11-16. Sources:
+#   - https://api.github.com/repos/github/github-mcp-server (repositoryId 942771284, license MIT, not archived, topics)
+#   - https://github.com/github/github-mcp-server (README: description, use cases, remote + local server, Docker image,
+#     environment variables, toolsets, read-only and lockdown modes, supported hosts, MIT licence statement)
+#   - https://registry.modelcontextprotocol.io/v0/servers?search=io.github.github/github-mcp-server&version=latest
+#     (registry name, version 2.1.0, status active, OCI package ghcr.io/github/github-mcp-server:2.1.0 over stdio,
+#     remote https://api.githubcopilot.com/mcp/ over streamable-http)
+# x-classification assigned by Mission 2 using standard 2.3.
+# Judgement calls:
+#   - One entry covers both the local server (container / Go binary, stdio) and the GitHub-hosted remote server
+#     (streamable-http), because the registry lists both under the single name io.github.github/github-mcp-server.
+#   - The container image version is taken from the registry entry's OCI tag (2.1.0); GHCR itself was not queried.
+#   - GITHUB_PERSONAL_ACCESS_TOKEN is marked not required: the README says github.com users can log in with OAuth instead.
+#   - No npm/PyPI package exists; no costInformation recorded (the README states no pricing).
+schemaVersion: "0.1"
+id: github/github-mcp-server
+name: GitHub MCP Server
+capabilityType: mcp_server
+description: >-
+  GitHub's official MCP server. It connects AI tools to the GitHub platform so agents can read repositories and
+  code files, manage issues and pull requests, analyse code and security findings, and automate GitHub Actions
+  workflows through natural language. Available as a GitHub-hosted remote server or as a local server.
+source:
+  type: repository
+  url: https://github.com/github/github-mcp-server
+  repositoryId: "942771284"
+publications:
+  - { kind: registry_entry, locator: io.github.github/github-mcp-server, nativeVersion: "2.1.0", versionScheme: semver, status: active }
+  - { kind: container_image, locator: ghcr.io/github/github-mcp-server, nativeVersion: "2.1.0", versionScheme: semver }
+  - { kind: hosted_endpoint, locator: "https://api.githubcopilot.com/mcp/" }
+owner: { name: GitHub, contact: https://github.com/github/github-mcp-server/issues, affiliation: external }
+license: { expression: MIT, scope: capability }
+riskTier: unassessed
+documentation: https://github.com/github/github-mcp-server#readme
+interfaces:
+  - type: mcp
+    transport: stdio
+  - type: mcp
+    transport: streamable-http
+runtime:
+  - { kind: container, detail: "Docker, docker run -i --rm ghcr.io/github/github-mcp-server (stdio)" }
+  - { kind: local_process, detail: "Go binary built from cmd/github-mcp-server, started with github-mcp-server stdio" }
+  - { kind: hosted_service, detail: "Remote server hosted by GitHub at https://api.githubcopilot.com/mcp/; needs an MCP host with remote server support" }
+setup:
+  - { name: GITHUB_PERSONAL_ACCESS_TOKEN, description: "GitHub personal access token for the local server; takes precedence over OAuth login. Optional on github.com, where OAuth login is offered on first use.", secret: true, required: false }
+  - { name: GITHUB_HOST, description: "Hostname of a GitHub Enterprise Server (https:// prefix) or GitHub Enterprise Cloud with data residency (https://SUBDOMAIN.ghe.com).", secret: false, required: false }
+  - { name: GITHUB_TOOLSETS, description: "Comma-separated allow-list of toolsets to enable (for example repos,issues,pull_requests,actions,code_security).", secret: false, required: false }
+  - { name: GITHUB_TOOLS, description: "Comma-separated list of individual tools to enable, additive to toolsets.", secret: false, required: false }
+  - { name: GITHUB_READ_ONLY, description: "Set to 1 to offer only read-only tools.", secret: false, required: false }
+  - { name: GITHUB_LOCKDOWN_MODE, description: "Set to 1 to limit content surfaced from public repositories to authors with push access.", secret: false, required: false }
+  - { name: GITHUB_OAUTH_CALLBACK_PORT, description: "Fixed local port for the OAuth login callback when running in Docker (README examples use 8085).", secret: false, required: false }
+  - { name: GITHUB_INSIDERS, description: "Set to true to enable insiders mode with early-access and experimental tools.", secret: false, required: false }
+supportedUseCases:
+  - { title: Repository management, description: "Browse and query code, search files, analyse commits and understand project structure." }
+  - { title: Issue and pull request automation, description: "Create, update and manage issues and pull requests; triage bugs and review code changes." }
+  - { title: CI/CD and workflow intelligence, description: "Monitor GitHub Actions workflow runs, analyse build failures and manage releases." }
+  - { title: Code analysis, description: "Examine code scanning findings, Dependabot alerts and secret scanning results." }
+  - { title: Team collaboration, description: "Access discussions, manage notifications and analyse team activity." }
+  - { title: Repository governance, description: "Manage rulesets and custom properties at repository, organization and enterprise level." }
+keywords: [github, mcp, mcp-server, issues, pull-requests, github-actions, code-security, dependabot]
+platformCompatibility: [vs-code, visual-studio, claude-desktop, claude-code, cursor, windsurf, zed, codex, gemini-cli, opencode, copilot-cli, jetbrains, xcode, eclipse]
+limitations:
+  - "Lockdown mode is a best-effort content filter against prompt injection, not an authorization boundary: it does not change what the GitHub credential can read or write."
+  - "The remote server requires an MCP host that supports remote servers; each host must configure a GitHub App or OAuth App to support OAuth."
+  - "Some toolsets (copilot_spaces, github_support_docs_search) are available only in the remote server."
+lastUpdated: "2026-11-16"
+x-classification:
+  category: software_engineering
+  subcategories: [software_engineering.version_control, software_engineering.ci_cd, software_engineering.code_review]

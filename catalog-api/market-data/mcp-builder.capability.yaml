@@ -1,0 +1,47 @@
+# Real public capability, researched 2026-11-16. Sources:
+#   - https://github.com/anthropics/skills/blob/main/skills/mcp-builder/SKILL.md (name, description, four-phase workflow, evaluation guidance, TypeScript/Python SDKs)
+#   - https://github.com/anthropics/skills/blob/main/skills/mcp-builder/LICENSE.txt (Apache License 2.0 in the skill folder)
+#   - https://github.com/anthropics/skills/blob/main/README.md (demonstration disclaimer; Claude Code / Claude.ai / API usage; plugin install command)
+#   - https://github.com/anthropics/skills/blob/main/.claude-plugin/marketplace.json (skill is in plugin "example-skills" of marketplace "anthropic-agent-skills")
+#   - https://api.github.com/repos/anthropics/skills (repository id 1061953414; issues enabled)
+#   - https://api.github.com/orgs/anthropics (organisation display name "Anthropic")
+# x-classification assigned by Mission 2 using standard 2.3.
+# Judgement calls:
+#   - Category ai_engineering (building tool integrations for LLMs and evaluating them) rather than software_engineering; the software-development aspect is kept in keywords.
+#   - The publication is the "example-skills" plugin that bundles this skill; it is not a skill-only listing.
+#   - setup omitted: the SKILL.md recommends stacks (TypeScript MCP SDK, Python FastMCP) but documents no fixed prerequisite.
+#   - capabilityVersion omitted: the SKILL.md declares no version.
+schemaVersion: "0.1"
+id: anthropic/mcp-builder
+name: MCP Builder
+capabilityType: skill
+description: Guide for building high-quality MCP (Model Context Protocol) servers that let LLMs work with external APIs and services through well-designed tools, in Python (FastMCP) or Node/TypeScript (MCP SDK), covering research and planning, implementation, review and testing, and creating evaluations.
+source:
+  type: repository
+  url: https://github.com/anthropics/skills
+  path: skills/mcp-builder
+  repositoryId: "1061953414"
+publications:
+  - { kind: marketplace_entry, locator: "example-skills@anthropic-agent-skills" }
+owner: { name: Anthropic, contact: https://github.com/anthropics/skills/issues, affiliation: external }
+license: { expression: Apache-2.0, scope: capability }
+riskTier: unassessed
+documentation: https://github.com/anthropics/skills/blob/main/skills/mcp-builder/SKILL.md
+interfaces:
+  - type: agent_skill
+    contractRef: https://github.com/anthropics/skills/blob/main/skills/mcp-builder/SKILL.md
+runtime:
+  - kind: agent_host
+supportedUseCases:
+  - { title: Plan an MCP server, description: "Study MCP design principles, the protocol specification and SDK docs, and plan tool coverage for an external API" }
+  - { title: Implement an MCP server, description: "Set up the project, core infrastructure and tools in TypeScript or Python" }
+  - { title: Review and test an MCP server, description: "Check code quality, build and test the server" }
+  - { title: Create MCP server evaluations, description: "Write 10 complex, read-only, verifiable questions as an XML evaluation file" }
+keywords: [mcp, model-context-protocol, mcp-server, fastmcp, typescript, python, api-integration, evaluations, software-development, example-skills]
+platformCompatibility: [claude-code, claude-ai, claude-api]
+limitations:
+  - "Provided for demonstration and educational purposes; the behaviour of Claude's built-in capabilities may differ from this implementation (repository README disclaimer)."
+lastUpdated: "2026-11-16"
+x-classification:
+  category: ai_engineering
+  subcategories: [ai_engineering.model_evaluation, ai_engineering.other]

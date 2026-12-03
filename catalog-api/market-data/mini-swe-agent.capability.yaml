@@ -1,0 +1,80 @@
+# Real public capability, researched 2026-11-16. Sources:
+#   - https://api.github.com/repos/SWE-agent/mini-swe-agent (numeric id 1010318950, license MIT, not archived, homepage mini-swe-agent.com)
+#   - https://raw.githubusercontent.com/SWE-agent/mini-swe-agent/HEAD/README.md (bash-only agent, environments, model support, CLI and batch inference)
+#   - https://pypi.org/pypi/mini-swe-agent/json (package mini-swe-agent, version 2.4.6, requires Python >=3.10, issues and docs URLs)
+#   - https://api.github.com/repos/SWE-agent/mini-swe-agent/releases/latest (release tag v2.4.6)
+#   - https://mini-swe-agent.com/latest/quickstart/ (install commands, mini and mini-extra commands)
+#   - https://mini-swe-agent.com/latest/usage/mini/ (REPL CLI, confirm/yolo/human modes, MSWEA_MODEL_NAME, MSWEA_MINI_CONFIG_PATH, default cost limit)
+#   - https://mini-swe-agent.com/latest/advanced/global_configuration/ (MSWEA_MODEL_NAME, ANTHROPIC_API_KEY example, .env file)
+# x-classification assigned by Mission 2 using standard 2.3.
+# Judgement calls:
+#   - Chosen instead of SWE-agent: the SWE-agent README says mini-swe-agent has superseded it and recommends it going forward.
+#   - Recorded as an agent: it autonomously solves GitHub issues / command-line tasks by issuing bash actions step by step.
+#   - capabilityVersion uses the PyPI release 2.4.6 (SemVer form; the GitHub tag is v2.4.6).
+#   - The container runtime is recorded because the README lists docker/podman among supported execution environments.
+schemaVersion: "0.1"
+id: swe-agent/mini-swe-agent
+name: mini-swe-agent
+capabilityType: agent
+capabilityVersion: "2.4.6"
+description: >-
+  Minimal AI software engineering agent from the Princeton and Stanford team behind SWE-bench and SWE-agent. It solves
+  GitHub issues or helps in the command line using only bash, with a linear message history and independent
+  subprocess actions. Supports any model via litellm, OpenRouter, Portkey and more, and runs locally or in
+  docker/podman, singularity/apptainer, bubblewrap and other environments, including batch runs on SWE-bench.
+source:
+  type: repository
+  url: https://github.com/SWE-agent/mini-swe-agent
+  repositoryId: "1010318950"
+publications:
+  - kind: package
+    locator: pkg:pypi/mini-swe-agent
+    nativeName: mini-swe-agent
+    nativeVersion: "2.4.6"
+    versionScheme: pep440
+owner:
+  name: SWE-agent
+  contact: https://github.com/SWE-agent/mini-swe-agent/issues
+  affiliation: external
+license:
+  expression: MIT
+  scope: repository
+documentation: https://mini-swe-agent.com/latest/
+riskTier: unassessed
+interfaces:
+  - type: cli
+    description: mini, a REPL-style interactive CLI with confirm, yolo and human modes; mini-extra for extra utilities such as batch inference and config setup.
+runtime:
+  - kind: local_process
+    detail: pip install mini-swe-agent (or uvx / pipx); mini runs in the local environment.
+  - kind: container
+    detail: Actions can be executed in docker/podman (also singularity/apptainer, bubblewrap and others) for sandboxed or batch runs.
+setup:
+  - name: MSWEA_MODEL_NAME
+    description: Default model name, including the provider, e.g. anthropic/claude-sonnet-4-5-20250929; can be overridden with -m.
+    secret: false
+    required: false
+  - name: MSWEA_MINI_CONFIG_PATH
+    description: Config file for the mini CLI (default mini.yaml); can be overridden with -c.
+    secret: false
+    required: false
+  - name: ANTHROPIC_API_KEY
+    description: Example provider API key, set as an environment variable or with mini-extra config set in the .env file.
+    secret: true
+    required: false
+supportedUseCases:
+  - title: Fix GitHub issues
+    description: Let the agent solve issues in a repository using bash actions.
+  - title: Command-line assistant
+    description: Interactive local use through the mini CLI, confirming each action or running in yolo mode.
+  - title: Benchmarking and research
+    description: Batch inference on SWE-bench and use as a simple baseline scaffold for fine-tuning or RL.
+keywords: [swe-bench, bash, coding-agent, research, litellm, benchmark]
+limitations:
+  - The agent has no tools other than bash.
+  - Some extra dependencies (anything in an extra folder) are not installed by default.
+  - The default config sets a cost limit of 3; in a non-interactive terminal the run stops when limits are exceeded.
+lastUpdated: "2026-11-16"
+x-classification:
+  category: software_engineering
+  subcategories: [software_engineering.code_generation, software_engineering.debugging]

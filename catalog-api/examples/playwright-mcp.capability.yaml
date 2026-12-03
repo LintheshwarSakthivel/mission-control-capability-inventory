@@ -1,0 +1,25 @@
+schemaVersion: "0.1"
+id: microsoft/playwright-mcp
+name: Playwright MCP
+capabilityType: mcp_server
+description: Browser automation and end-to-end testing MCP server by Microsoft.
+source:
+  type: repository
+  url: https://github.com/microsoft/playwright-mcp
+  repositoryId: "952688112"
+publications:
+  - { kind: registry_entry, locator: io.github.microsoft/playwright-mcp, nativeVersion: "0.0.82", versionScheme: semver, status: active }
+  - { kind: package, locator: pkg:npm/%40playwright/mcp, nativeName: "@playwright/mcp", nativeVersion: "0.0.83", versionScheme: semver }
+  - { kind: container_image, locator: docker.io/mcp/playwright, versionScheme: commit, nativeVersion: "2d446f9e1b79886103c79406b81cc5408364487a" }
+owner: { name: Microsoft Corporation, contact: https://github.com/microsoft/playwright-mcp/issues, affiliation: external }
+license: { expression: Apache-2.0, scope: capability }
+riskTier: unassessed
+interfaces:
+  - type: mcp
+    transport: stdio
+runtime:
+  - { kind: local_process, detail: "Node.js >=18, started with npx @playwright/mcp" }
+  - { kind: container, detail: docker.io/mcp/playwright }
+x-classification:
+  category: web_browser
+  subcategories: [web_browser.browser_automation, web_browser.web_testing]

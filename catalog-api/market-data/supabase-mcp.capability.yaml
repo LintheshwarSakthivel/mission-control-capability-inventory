@@ -1,0 +1,70 @@
+# Real public capability, researched 2026-11-16. Sources:
+#   - https://api.github.com/repos/supabase-community/supabase-mcp (redirects to supabase/mcp; repositoryId 906447572,
+#     license Apache-2.0, not archived, homepage https://supabase.com/mcp)
+#   - https://github.com/supabase/mcp (README: description, hosted URL, CLI and self-hosted limits, Apache 2.0)
+#   - https://supabase.com/docs/guides/getting-started/mcp (OAuth / personal access token, SUPABASE_ACCESS_TOKEN and
+#     SUPABASE_PROJECT_REF in the CI example, supported clients, feature groups and tools, read_only / project_ref /
+#     features options, security risks, limitations, charges for create_project / create_branch)
+#   - https://registry.npmjs.org/@supabase%2Fmcp-server-supabase/latest (version 0.17.0, Apache-2.0, bin mcp-server-supabase)
+#   - https://registry.modelcontextprotocol.io/v0/servers?search=com.supabase/mcp&version=latest (version 0.17.0, status
+#     active, npm package over stdio, remote https://mcp.supabase.com/mcp over streamable-http)
+# x-classification assigned by Mission 2 using standard 2.3.
+# Judgement calls:
+#   - The stdio interface and local_process runtime come from the MCP Registry entry (npm package, stdio transport); the
+#     current README documents only the hosted HTTP server and the package's library exports.
+#   - SUPABASE_ACCESS_TOKEN / SUPABASE_PROJECT_REF are the names used in the docs' CI example (PAT sent as a Bearer header),
+#     not variables the hosted server reads itself; both are optional because OAuth is the default.
+#   - No costInformation: the docs say some tools can incur charges but give no pricing model for the MCP server.
+schemaVersion: "0.1"
+id: supabase/supabase-mcp
+name: Supabase MCP Server
+capabilityType: mcp_server
+description: >-
+  Supabase's MCP server connects AI assistants to Supabase projects so they can manage tables and migrations,
+  run SQL, fetch project configuration, read logs and advisors, deploy Edge Functions, manage branches and search
+  the Supabase docs. Offered as a hosted server and as an npm package.
+source:
+  type: repository
+  url: https://github.com/supabase/mcp
+  repositoryId: "906447572"
+publications:
+  - { kind: registry_entry, locator: com.supabase/mcp, nativeVersion: "0.17.0", versionScheme: semver, status: active }
+  - { kind: package, locator: pkg:npm/%40supabase/mcp-server-supabase, nativeName: "@supabase/mcp-server-supabase", nativeVersion: "0.17.0", versionScheme: semver }
+  - { kind: hosted_endpoint, locator: "https://mcp.supabase.com/mcp" }
+owner: { name: Supabase, contact: https://github.com/supabase/mcp/issues, affiliation: external }
+license: { expression: Apache-2.0, scope: repository }
+riskTier: unassessed
+documentation: https://supabase.com/docs/guides/getting-started/mcp
+interfaces:
+  - type: mcp
+    transport: streamable-http
+  - type: mcp
+    transport: stdio
+runtime:
+  - { kind: hosted_service, detail: "https://mcp.supabase.com/mcp; OAuth by default, or a personal access token as a Bearer header; options via URL parameters (read_only, project_ref, features)" }
+  - { kind: local_process, detail: "npm package @supabase/mcp-server-supabase (bin mcp-server-supabase), stdio per the MCP Registry entry" }
+setup:
+  - { name: SUPABASE_ACCESS_TOKEN, description: "Supabase personal access token for CI where browser OAuth is not possible, sent as an Authorization Bearer header. Scope it to the project and the tools enabled.", secret: true, required: false }
+  - { name: SUPABASE_PROJECT_REF, description: "Project reference used with project_ref to scope the server to one project.", secret: false, required: false }
+supportedUseCases:
+  - { title: Database management, description: "List tables, extensions and migrations; apply migrations; execute SQL." }
+  - { title: Debugging, description: "Query logs and get security and performance advisors." }
+  - { title: Development helpers, description: "Get the project URL and publishable keys; generate TypeScript types." }
+  - { title: Edge Functions, description: "List, get and deploy Edge Functions; create Edge Function secrets." }
+  - { title: Account and project management, description: "List, get, create, pause and restore projects; list organizations; check costs." }
+  - { title: Branching, description: "Create, list, delete, merge, reset and rebase development branches (experimental, paid plan)." }
+  - { title: Storage configuration, description: "List storage buckets and get or update storage config (off by default)." }
+  - { title: Documentation search, description: "Search the Supabase documentation." }
+keywords: [supabase, postgres, database, sql, migrations, edge-functions, backend-as-a-service]
+platformCompatibility: [claude-code, codex, gemini-cli, github-copilot, opencode, claude, chatgpt, goose, cursor, vs-code, antigravity, kiro, warp]
+limitations:
+  - "The MCP server in Supabase CLI and self-hosted environments offers only a limited subset of tools and no OAuth 2.1."
+  - "Prompt injection through data is possible; result wrapping that resists it is not foolproof."
+  - "The server runs with the developer's permissions and should not be given to customers or end users."
+  - "Elicitation and SQL confirmations depend on client support and may not catch every destructive operation."
+  - "An endpoint self-hosted with createSupabaseMcpHandler speaks only the current protocol revision; clients that only speak the 2025-era protocol receive HTTP 400."
+  - "Branching requires a paid plan; create_project and create_branch can incur charges."
+lastUpdated: "2026-11-16"
+x-classification:
+  category: infrastructure_operations
+  subcategories: [infrastructure_operations.database_administration, infrastructure_operations.cloud_management, infrastructure_operations.deployment]

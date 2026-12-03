@@ -1,0 +1,35 @@
+{
+  "name": "mission2-catalog-api",
+  "version": "1.0.0",
+  "description": "REST API for the Mission 2 AI capability catalogue (Mission 4 standard v0.1)",
+  "scripts": {
+    "db:pull": "prisma db pull",
+    "generate": "prisma generate",
+    "seed": "tsx src/seed.ts",
+    "serve": "tsx src/server.ts",
+    "dev": "tsx watch src/server.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "seed:market-data": "tsx src/seed.ts market-data"
+  },
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "dotenv": "18.0.10",
+    "express": "5.3.0",
+    "pg": "^8.16.3",
+    "spdx-expression-parse": "5.0.0",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "26.6.6",
+    "@types/pg": "8.23.1",
+    "@types/spdx-expression-parse": "4.0.0",
+    "prisma": "7.10.1",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2"
+  }
+}

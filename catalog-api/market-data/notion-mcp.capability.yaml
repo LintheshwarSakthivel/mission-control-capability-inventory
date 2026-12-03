@@ -1,0 +1,59 @@
+# Real public capability, researched 2026-11-16. Sources:
+#   - https://developers.notion.com/guides/mcp/overview.md (description, capabilities, clients, memories limitation)
+#   - https://developers.notion.com/guides/mcp/get-started-with-mcp.md (remote URL https://mcp.notion.com/mcp, OAuth,
+#     client setup for Claude Code, Cursor, VS Code, Codex, Antigravity and others, SSE retirement on 2027-02-23)
+#   - https://developers.notion.com/guides/mcp/rate-limits.md (standard Notion API request limits apply)
+#   - https://registry.modelcontextprotocol.io/v0/servers?search=com.notion/mcp&version=latest (version 1.0.1, status
+#     active, remotes streamable-http https://mcp.notion.com/mcp and sse https://mcp.notion.com/sse, no repository listed)
+#   - https://github.com/makenotion/notion-mcp-server (README: says Remote Notion MCP is Notion's official hosted server
+#     and the local repo is no longer actively maintained)
+# x-classification assigned by Mission 2 using standard 2.3.
+# Judgement calls:
+#   - This entry is the hosted Remote Notion MCP, not the self-hosted makenotion/notion-mcp-server (npm
+#     @notionhq/notion-mcp-server), which is a separate implementation that Notion says is no longer actively maintained.
+#   - source.type provider: no public source repository for the hosted server (the registry entry lists none).
+#   - No license, setup or costInformation: the docs give no licence or pricing, and access uses OAuth rather than
+#     environment variables. No owner.contact: no contact URL or address was found in the fetched docs.
+#   - The SSE endpoint is kept as an interface because the registry and docs list it; its retirement date is in limitations.
+schemaVersion: "0.1"
+id: notion/notion-mcp
+name: Notion MCP
+capabilityType: mcp_server
+description: >-
+  Notion's official hosted MCP server. It lets an AI assistant search a Notion workspace, create and edit pages,
+  manage databases and views, work with meeting notes, comments, files and calendars, and save personal memories,
+  with OAuth access that respects the user's Notion permissions.
+source:
+  type: provider
+  url: https://developers.notion.com/guides/mcp/overview
+publications:
+  - { kind: registry_entry, locator: com.notion/mcp, nativeVersion: "1.0.1", versionScheme: semver, status: active }
+  - { kind: hosted_endpoint, locator: "https://mcp.notion.com/mcp" }
+owner: { name: Notion, affiliation: external }
+riskTier: unassessed
+documentation: https://developers.notion.com/guides/mcp/overview
+interfaces:
+  - type: mcp
+    transport: streamable-http
+  - type: mcp
+    transport: sse
+runtime:
+  - { kind: hosted_service, detail: "Hosted by Notion at https://mcp.notion.com/mcp (legacy SSE at https://mcp.notion.com/sse); OAuth sign-in to a Notion workspace" }
+supportedUseCases:
+  - { title: Search and read workspace content, description: "Find pages, project decisions and meeting notes across the Notion workspace and connected sources." }
+  - { title: Create and organize pages, description: "Draft project plans, update tasks, create meeting agendas, and move, duplicate or delete pages." }
+  - { title: Manage databases and views, description: "Create project trackers, manage tasks and content calendars with database properties and views." }
+  - { title: Collaborate with comments, description: "Add comments, follow discussions, suggest edits and track page history." }
+  - { title: Work with files, description: "Upload documents, attach files to pages and get download links." }
+  - { title: Manage calendars, description: "Plan the day, find meeting times and manage calendar events." }
+  - { title: Personal memories and Skills, description: "Save and recall personal memories across sessions and use shared Notion Skills; delegate work to Custom Agents." }
+keywords: [notion, workspace, knowledge-base, documents, databases, project-management, meeting-notes, oauth]
+platformCompatibility: [claude-code, cursor, vs-code, codex, chatgpt, claude, gemini, antigravity]
+limitations:
+  - "The legacy SSE endpoint https://mcp.notion.com/sse will be retired on 2027-02-23; clients should move to Streamable HTTP."
+  - "Tool calls count toward the standard Notion API request limits; rate-limited calls are retried once only when the wait is 2 seconds or less."
+  - "Connecting MCP does not import another client's chat history."
+lastUpdated: "2026-11-16"
+x-classification:
+  category: communication_collaboration
+  subcategories: [communication_collaboration.project_management, communication_collaboration.meetings]

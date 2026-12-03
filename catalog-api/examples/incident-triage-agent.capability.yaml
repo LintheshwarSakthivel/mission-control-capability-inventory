@@ -1,0 +1,25 @@
+schemaVersion: "0.1"
+id: ai-platform/incident-triage-agent
+name: Incident Triage Agent
+capabilityType: agent
+capabilityVersion: "0.4.0"
+description: Triages production alerts, correlates them with deployments, logs and metrics, and proposes a severity and first response.
+source:
+  type: repository
+  url: https://github.com/example-org/incident-triage-agent
+owner: { name: AI Platform Engineering, contact: ai-platform@example.com, affiliation: internal }
+lifecycleStatus: experimental
+riskTier: unassessed
+interfaces:
+  - type: a2a
+    contractRef: https://agents.example.com/incident-triage/.well-known/agent-card.json
+runtime:
+  - kind: hosted_service
+dependencies:
+  - id: sre/runbook-search
+  - id: acme/observability-mcp-server
+limitations:
+  - Proposes actions only; it never executes remediation steps.
+x-classification:
+  category: infrastructure_operations
+  subcategories: [infrastructure_operations.incident_response]

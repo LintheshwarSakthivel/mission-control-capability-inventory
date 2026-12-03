@@ -1,0 +1,26 @@
+schemaVersion: "0.1"
+id: ai-platform/sql-review
+name: SQL Review
+capabilityType: skill
+capabilityVersion: "1.3.0"
+description: Reviews SQL changes in pull requests for performance anti-patterns and data-access policy violations.
+source:
+  type: repository
+  url: https://github.com/example-org/ai-capabilities
+  path: skills/sql-review
+owner: { name: AI Platform Engineering, contact: ai-platform@example.com, affiliation: internal }
+license: { expression: LicenseRef-Example-Internal, scope: capability }
+lifecycleStatus: active
+maturity: production
+riskTier: unassessed
+interfaces:
+  - type: agent_skill
+    contractRef: https://github.com/example-org/ai-capabilities/blob/main/skills/sql-review/SKILL.md
+runtime:
+  - kind: agent_host
+setup: []
+limitations:
+  - Supports the PostgreSQL and MySQL dialects only.
+x-classification:
+  category: software_engineering
+  subcategories: [software_engineering.code_review]

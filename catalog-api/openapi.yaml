@@ -1,0 +1,291 @@
+openapi: 3.1.0
+info:
+  title: Mission 2 AI Capability Catalogue API
+  version: 0.1.0
+  description: >
+    Stores and serves capability manifests as defined by Mission 4's
+    "AI Capability Standards" v0.1 (draft). Section numbers refer to that document.
+    Manifests are validated (Section 5) before they are stored: a manifest with
+    any error is rejected; warnings and unverified findings are returned with
+    the stored record. Completeness (3.4) and findings are computed on request.
+    A valid record is not an approval (3).
+servers:
+  - url: http://127.0.0.1:3000
+paths:
+  /health:
+    get:
+      summary: API and database health
+      operationId: getHealth
+      responses:
+        '200':
+          description: The API and the database are reachable
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, database]
+                properties:
+                  status: { type: string, const: ok }
+                  database: { type: string, const: ok }
+        '503': { $ref: '#/components/responses/Problem' }
+
+  /capabilities:
+    get:
+      summary: List capabilities
+      operationId: listCapabilities
+      description: >
+        Without q, ordered by id. With q, a full-text search over id, name, keywords,
+        owner name and description, ordered by relevance (at most the best 1000
+        matches are considered). Filters are the ones listed in 2.4, plus
+        capabilityType and the [Proposal] category, and combine with q.
+      parameters:
+        - { name: q, in: query, description: 'Search text, e.g. "browser testing"', schema: { type: string, maxLength: 200 } }
+        - { name: capabilityType, in: query, schema: { type: string, enum: [skill, mcp_server, agent] } }
+        - { name: category, in: query, description: '[Proposal] x-classification.category', schema: { type: string } }
+        - { name: interfaceType, in: query, schema: { type: string, enum: [mcp, a2a, openapi, agent_skill, cli, library, ui, other] } }
+        - { name: runtimeKind, in: query, schema: { type: string, enum: [local_process, container, hosted_service, agent_host, ci_runner, other] } }
+        - { name: affiliation, in: query, schema: { type: string, enum: [internal, external] } }
+        - { name: lifecycleStatus, in: query, schema: { type: string, enum: [experimental, active, deprecated, retired] } }
+        - { name: maturity, in: query, schema: { type: string, enum: [prototype, pilot, production] } }
+        - { name: costModel, in: query, schema: { type: string, enum: [free, included, subscription, usage_based, chargeback, other] } }
+        - { name: riskTier, in: query, schema: { type: string, enum: [unassessed, low, medium, high] } }
+        - { name: sourceType, in: query, schema: { type: string, enum: [repository, registry, provider, other] } }
+        - { name: platform, in: query, description: A platformCompatibility token, e.g. vs-code, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200':
+          description: A page of records
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, page]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Record' }
+                  page:
+                    type: object
+                    required: [limit, offset, total]
+                    properties:
+                      limit: { type: integer }
+                      offset: { type: integer }
+                      total: { type: integer }
+        '400': { $ref: '#/components/responses/Problem' }
+    post:
+      summary: Add a capability
+      operationId: createCapability
+      requestBody:
+        $ref: '#/components/requestBodies/Manifest'
+      responses:
+        '201':
+          description: Stored. Location points to the new record.
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoredRecord' }
+        '409': { $ref: '#/components/responses/ValidationProblem' }
+        '415': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/ValidationProblem' }
+
+  /capabilities/{namespace}/{name}:
+    parameters:
+      - $ref: '#/components/parameters/Namespace'
+      - $ref: '#/components/parameters/Name'
+    get:
+      summary: Get one capability
+      operationId: getCapability
+      description: The id is namespace/name, e.g. microsoft/playwright-mcp.
+      responses:
+        '200':
+          description: The record
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Record' }
+        '404': { $ref: '#/components/responses/Problem' }
+    put:
+      summary: Replace a capability
+      operationId: replaceCapability
+      description: >
+        Replaces the whole manifest. The update rules in 5.3 apply: the id cannot
+        change, lifecycleStatus follows 4.6, and the version follows 4.5.
+        There is no DELETE: ids are never removed or reused (4.2).
+      requestBody:
+        $ref: '#/components/requestBodies/Manifest'
+      responses:
+        '200':
+          description: Stored
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoredRecord' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/ValidationProblem' }
+
+  /capabilities/{namespace}/{name}/validation:
+    parameters:
+      - $ref: '#/components/parameters/Namespace'
+      - $ref: '#/components/parameters/Name'
+    get:
+      summary: Validate a stored capability against the current catalogue
+      operationId: validateCapability
+      responses:
+        '200':
+          description: Validation result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, valid, findings]
+                properties:
+                  id: { type: string }
+                  valid: { type: boolean }
+                  completeness: { $ref: '#/components/schemas/Completeness' }
+                  findings:
+                    type: array
+                    items: { $ref: '#/components/schemas/Finding' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /categories:
+    get:
+      summary: Proposed functional categories (2.2)
+      operationId: listCategories
+      description: '[Proposal] Not yet agreed between Mission 2 and Mission 4.'
+      responses:
+        '200':
+          description: Categories with their subcategories
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [note, data]
+                properties:
+                  note: { type: string }
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [code, covers, subcategories]
+                      properties:
+                        code: { type: string }
+                        covers: { type: string }
+                        subcategories: { type: array, items: { type: string, examples: [web_browser.browser_automation] } }
+
+components:
+  parameters:
+    Namespace:
+      name: namespace
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[a-z0-9]+([.-][a-z0-9]+)*$' }
+    Name:
+      name: name
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
+
+  requestBodies:
+    Manifest:
+      required: true
+      description: One capability manifest (1). YAML is the standard's format; JSON is accepted.
+      content:
+        application/yaml:
+          schema: { $ref: '#/components/schemas/Manifest' }
+        application/json:
+          schema: { $ref: '#/components/schemas/Manifest' }
+
+  responses:
+    Problem:
+      description: Error (RFC 9457)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ValidationProblem:
+      description: The manifest has errors and was not stored (5.2). 409 when the only error is DUPLICATE_ID.
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Problem'
+              - type: object
+                required: [findings]
+                properties:
+                  findings:
+                    type: array
+                    items: { $ref: '#/components/schemas/Finding' }
+
+  schemas:
+    Manifest:
+      description: >
+        A capability manifest as defined in Sections 1 and 3 of the standard. Optional
+        fields that are unknown are left out (never null); an empty list means
+        "explicitly none" (3.5). Fields starting with x- are accepted but not checked.
+        relations, components, parent, embeddedComponents, provenance,
+        assessmentReference and interfaces[].inputs/outputs are stored as given:
+        the standard does not yet define their full structure.
+      type: object
+      required: [schemaVersion, id, name, capabilityType, source, riskTier]
+      additionalProperties: true
+      properties:
+        schemaVersion: { type: string, examples: ['0.1'] }
+        id: { type: string, examples: [microsoft/playwright-mcp] }
+        name: { type: string, minLength: 3, maxLength: 80 }
+        capabilityType: { type: string, enum: [skill, mcp_server, agent] }
+        riskTier: { type: string, enum: [unassessed, low, medium, high] }
+        source:
+          type: object
+          required: [type]
+          properties:
+            type: { type: string, enum: [repository, registry, provider, other] }
+
+    Completeness:
+      description: Completeness level (3.4) and what the record still needs for the next level
+      type: object
+      required: [level, missingForNextLevel]
+      properties:
+        level: { type: string, enum: [none, discoverable, assessable, adoptable, governed] }
+        missingForNextLevel: { type: array, items: { type: string } }
+
+    Record:
+      type: object
+      required: [manifest, completeness]
+      properties:
+        manifest: { $ref: '#/components/schemas/Manifest' }
+        completeness: { $ref: '#/components/schemas/Completeness' }
+
+    StoredRecord:
+      type: object
+      required: [manifest, completeness, findings]
+      properties:
+        manifest: { $ref: '#/components/schemas/Manifest' }
+        completeness: { $ref: '#/components/schemas/Completeness' }
+        findings:
+          description: Warnings and unverified findings for the stored record
+          type: array
+          items: { $ref: '#/components/schemas/Finding' }
+
+    Finding:
+      description: What each finding contains (5.4)
+      type: object
+      required: [severity, stage, code, message]
+      properties:
+        severity: { type: string, enum: [error, warning, unverified] }
+        stage: { type: string, enum: [readability, structure, consistency, completeness] }
+        code: { type: string, examples: [MISSING_REQUIRED_FIELD] }
+        location: { type: string, description: JSON Pointer, examples: [/interfaces/0/type] }
+        line: { type: integer }
+        column: { type: integer }
+        message: { type: string }
+        hint: { type: string }
+        relatedIds: { type: array, items: { type: string } }
+
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }

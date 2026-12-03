@@ -1,0 +1,88 @@
+# Real public capability, researched 2026-11-16. Sources:
+#   - https://api.github.com/repos/All-Hands-AI/OpenHands (redirects to OpenHands/OpenHands: numeric id 771302083, license MIT, not archived, homepage openhands.dev)
+#   - https://raw.githubusercontent.com/OpenHands/OpenHands/HEAD/README.md (Agent Canvas description, npm and Docker quickstarts, platforms, env vars, Agent Server architecture)
+#   - https://registry.npmjs.org/@openhands%2Fagent-canvas/latest (version 1.40.0, license MIT, bin agent-canvas, node >=24)
+#   - https://api.github.com/repos/OpenHands/OpenHands/releases/latest (release v1.40.0, 2026-11-12)
+# x-classification assigned by Mission 2 using standard 2.3.
+# Judgement calls:
+#   - The OpenHands/OpenHands repository now ships "Agent Canvas", a self-hosted control center that runs the
+#     open source OpenHands agent out of the box (agent core lives in OpenHands/software-agent-sdk). It is recorded
+#     as one agent because it plans and executes coding tasks with tools, runs as its own service (Agent Server)
+#     and can run automations on a schedule or from webhooks.
+#   - capabilityVersion taken from the npm release 1.40.0 (SemVer, matches the v1.40.0 GitHub release and the image tag in the README).
+#   - No OpenAPI interface recorded: the Agent Server is described as a REST API, but no public OpenAPI document URL was fetched.
+schemaVersion: "0.1"
+id: openhands/openhands
+name: OpenHands Agent Canvas
+capabilityType: agent
+capabilityVersion: "1.40.0"
+description: >-
+  Self-hosted control center for AI coding agents. Runs the open source OpenHands agent by default (and can drive
+  third-party ACP-compatible agents), lets developers start agent conversations, and creates automations that run on a
+  schedule or in response to webhook events from services such as Slack, GitHub and Linear. Agents run locally, in
+  Docker sandboxes, on VMs or on remote Agent Server backends, with any LLM.
+source:
+  type: repository
+  url: https://github.com/OpenHands/OpenHands
+  repositoryId: "771302083"
+publications:
+  - kind: package
+    locator: pkg:npm/%40openhands/agent-canvas
+    nativeName: "@openhands/agent-canvas"
+    nativeVersion: "1.40.0"
+    versionScheme: semver
+  - kind: container_image
+    locator: ghcr.io/openhands/agent-canvas
+    nativeName: ghcr.io/openhands/agent-canvas
+    nativeVersion: "1.40.0"
+    versionScheme: semver
+owner:
+  name: OpenHands
+  contact: https://github.com/OpenHands/OpenHands/issues
+  affiliation: external
+license:
+  expression: MIT
+  scope: repository
+documentation: https://github.com/OpenHands/OpenHands/blob/main/docs/README.md
+riskTier: unassessed
+interfaces:
+  - type: ui
+    description: Agent Canvas web UI, served at http://localhost:8000 (npm/source) or http://localhost:8000/canvas (Docker image).
+  - type: cli
+    description: The agent-canvas command starts the local stack; --frontend-only and --backend-only split it.
+runtime:
+  - kind: local_process
+    detail: npm install -g @openhands/agent-canvas, then agent-canvas (Node.js 24 or later and uv). Without a sandbox the agent has full access to the filesystem.
+  - kind: container
+    detail: docker run ghcr.io/openhands/agent-canvas with a named state volume and projects mounted at /projects; OH_CONVERSATION_RUNTIME=docker runs each conversation in its own container.
+setup:
+  - name: PROJECTS_PATH
+    description: Host directory containing the project folders mounted into the Docker container at /projects.
+    secret: false
+    required: false
+  - name: LOCAL_BACKEND_API_KEY
+    description: API key for the Agent Canvas backend; set a strong value when publishing beyond loopback, otherwise a generated value is stored in the state directory.
+    secret: true
+    required: false
+  - name: OH_CONVERSATION_RUNTIME
+    description: Set to docker to run each new conversation in its own Docker container with its own Agent Server.
+    secret: false
+    required: false
+  - name: OH_BIND_HOST
+    description: Interface to listen on (default loopback only); equivalent to --host.
+    secret: false
+    required: false
+supportedUseCases:
+  - title: Run coding agents from a self-hosted control center
+    description: Start agent conversations against local, Docker, VM or cloud Agent Server backends and switch between them.
+  - title: Automate engineering workflows
+    description: Automations that run on a schedule or on webhook events, e.g. publishing reports to Slack or decomposing GitHub issues into tasks.
+keywords: [coding-agent, self-hosted, automation, acp, docker, llm]
+platformCompatibility: [macos, linux, windows]
+limitations:
+  - Without a sandbox (npm install or source), the agent server runs directly on the host and the agent has full access to the filesystem.
+  - Docker conversation isolation does not move the whole Canvas or automation service into a sandbox.
+lastUpdated: "2026-11-16"
+x-classification:
+  category: software_engineering
+  subcategories: [software_engineering.code_generation, software_engineering.code_review]

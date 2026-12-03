@@ -1,0 +1,7 @@
+.env
+.claude
+
+logs
+backups
+
+.DS_Store

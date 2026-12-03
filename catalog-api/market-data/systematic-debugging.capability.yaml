@@ -1,0 +1,46 @@
+# Real public capability, researched 2026-11-16. Sources:
+#   - https://github.com/obra/superpowers/blob/main/skills/systematic-debugging/SKILL.md (name, description, four-phase root-cause process, supporting techniques)
+#   - https://github.com/obra/superpowers/blob/main/README.md (skill listed under Debugging; install via superpowers@claude-plugins-official and superpowers@superpowers-marketplace; supported harnesses; issues URL; MIT licence)
+#   - https://github.com/obra/superpowers/blob/main/LICENSE (MIT License, Copyright (c) 2025 Jesse Vincent)
+#   - https://github.com/obra/superpowers/blob/main/.claude-plugin/plugin.json (plugin "superpowers", author Jesse Vincent, license MIT)
+#   - https://api.github.com/repos/obra/superpowers (repository id 1073224795; license.spdx_id MIT; issues enabled)
+# x-classification assigned by Mission 2 using standard 2.3.
+# Judgement calls:
+#   - Namespace "obra" is the GitHub publisher of the Superpowers repository.
+#   - Publications and platformCompatibility are documented for the Superpowers plugin as a whole, which bundles this skill; there is no skill-only listing.
+#   - capabilityVersion omitted: "7.0.2" in plugin.json is the plugin's version, not the skill's.
+#   - setup and limitations omitted: the sources state neither.
+schemaVersion: "0.1"
+id: obra/systematic-debugging
+name: Systematic Debugging
+capabilityType: skill
+description: A four-phase debugging discipline for coding agents, used for any bug, test failure or unexpected behaviour before proposing fixes - root cause investigation, pattern analysis, hypothesis testing and implementation - built on the rule that no fix is attempted without first finding the root cause.
+source:
+  type: repository
+  url: https://github.com/obra/superpowers
+  path: skills/systematic-debugging
+  repositoryId: "1073224795"
+publications:
+  - { kind: marketplace_entry, locator: "superpowers@claude-plugins-official" }
+  - { kind: marketplace_entry, locator: "superpowers@superpowers-marketplace" }
+owner: { name: Jesse Vincent, contact: https://github.com/obra/superpowers/issues, affiliation: external }
+license: { expression: MIT, scope: repository }
+riskTier: unassessed
+documentation: https://github.com/obra/superpowers/blob/main/skills/systematic-debugging/SKILL.md
+interfaces:
+  - type: agent_skill
+    contractRef: https://github.com/obra/superpowers/blob/main/skills/systematic-debugging/SKILL.md
+runtime:
+  - kind: agent_host
+supportedUseCases:
+  - { title: Root cause investigation, description: "Read errors carefully, reproduce consistently, check recent changes and gather evidence before fixing" }
+  - { title: Pattern analysis, description: "Find working examples and compare them with the broken code" }
+  - { title: Hypothesis testing, description: "Form a single theory and test it minimally" }
+  - { title: Fix implementation, description: "Create a failing test, fix the root cause and verify" }
+  - { title: Supporting techniques, description: "Root-cause tracing, defense in depth and condition-based waiting" }
+keywords: [debugging, root-cause-analysis, test-failures, tdd, bugs, superpowers]
+platformCompatibility: [claude-code, antigravity, codex-app, codex-cli, cursor, devin-cli, factory-droid, gemini-cli, github-copilot-cli, grok-build-cli, kimi-code, opencode, pi, qwen-code, hermes-agent, muse]
+lastUpdated: "2026-11-16"
+x-classification:
+  category: software_engineering
+  subcategories: [software_engineering.debugging, software_engineering.testing]

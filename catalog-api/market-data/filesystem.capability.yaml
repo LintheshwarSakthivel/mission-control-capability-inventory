@@ -1,0 +1,63 @@
+# Real public capability, researched 2026-11-16. Sources:
+#   - https://api.github.com/repos/modelcontextprotocol/servers (repositoryId 890668799, not archived; license reported as NOASSERTION)
+#   - https://github.com/modelcontextprotocol/servers/blob/main/src/filesystem/README.md (description, features, tools,
+#     directory access control, read-only mode, Node.js 24+, Docker usage, Claude Desktop / VS Code setup, large-tree limits)
+#   - https://github.com/modelcontextprotocol/servers/blob/main/src/filesystem/package.json (npm name, version 2.3.0,
+#     engines node >=24, bin mcp-server-filesystem, mcpName io.github.modelcontextprotocol/server-filesystem)
+#   - https://github.com/modelcontextprotocol/servers/blob/main/LICENSE (MIT to Apache-2.0 licensing transition text)
+#   - https://registry.npmjs.org/@modelcontextprotocol%2Fserver-filesystem/latest (version 2.3.0, license "SEE LICENSE IN LICENSE")
+#   - https://hub.docker.com/v2/repositories/mcp/filesystem/ and /tags (image mcp/filesystem; newest version tag 1.0.2, 2025-09-09)
+#   - https://registry.modelcontextprotocol.io/v0/servers?search=io.github.modelcontextprotocol/server-filesystem (no entry found)
+# x-classification assigned by Mission 2 using standard 2.3.
+# Judgement calls:
+#   - Licence recorded as text, not an SPDX expression: the repository LICENSE says new contributions are Apache-2.0 and
+#     code not yet relicensed stays MIT, GitHub reports NOASSERTION, and the filesystem README says MIT.
+#   - Sources disagree on version: npm 2.3.0 vs Docker Hub tag 1.0.2. Both are kept, per standard 3.5.
+#   - No registry_entry: package.json declares an mcpName, but the MCP Registry search returned no entry for it.
+#   - Category "other": general file-system access fits none of the 2.2 categories; descriptive terms go in keywords.
+schemaVersion: "0.1"
+id: modelcontextprotocol/filesystem
+name: Filesystem MCP Server
+capabilityType: mcp_server
+description: >-
+  MCP reference server (Node.js) for filesystem operations: read and write files, create and list directories,
+  move and copy files, search files and get file metadata. Access is restricted to allowed directories given on
+  the command line, with an optional server-enforced read-only mode.
+source:
+  type: repository
+  url: https://github.com/modelcontextprotocol/servers
+  path: src/filesystem
+  repositoryId: "890668799"
+publications:
+  - { kind: package, locator: pkg:npm/%40modelcontextprotocol/server-filesystem, nativeName: "@modelcontextprotocol/server-filesystem", nativeVersion: "2.3.0", versionScheme: semver }
+  - { kind: container_image, locator: docker.io/mcp/filesystem, nativeVersion: "1.0.2", versionScheme: semver }
+owner: { name: "Model Context Protocol a Series of LF Projects, LLC.", contact: https://github.com/modelcontextprotocol/servers/issues, affiliation: external }
+license:
+  text: "Mixed: the repository is moving from MIT to Apache-2.0. New contributions are Apache-2.0; code whose authors have not consented to relicensing remains MIT. The filesystem README states MIT."
+  url: https://github.com/modelcontextprotocol/servers/blob/main/LICENSE
+  scope: repository
+riskTier: unassessed
+documentation: https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem
+interfaces:
+  - type: mcp
+    transport: stdio
+runtime:
+  - { kind: local_process, detail: "Node.js >=24, npx -y @modelcontextprotocol/server-filesystem <allowed directories>" }
+  - { kind: container, detail: "docker.io/mcp/filesystem; directories mounted under /projects; runs as unprivileged node user (UID 1000)" }
+supportedUseCases:
+  - { title: Read files, description: "Read text files, media files (images, audio) and several files at once." }
+  - { title: Write and edit files, description: "Create, overwrite, append to and edit files with line-based edits." }
+  - { title: Manage directories, description: "Create directories, list contents (with sizes) and get a recursive directory tree." }
+  - { title: Move and copy files, description: "Move, rename and copy files and directories." }
+  - { title: Search files, description: "Recursively search for files and directories matching patterns." }
+  - { title: File metadata, description: "Get size, timestamps, type and permissions of a file or directory." }
+keywords: [filesystem, files, directories, reference-server, local-files, read-only-mode]
+platformCompatibility: [claude-desktop, vs-code]
+limitations:
+  - "The server may only access the allowed directories passed on the command line (or, for 2025-era clients, supplied through the deprecated Roots mechanism)."
+  - "Path resolution and each directory read in search_files and directory_tree wait at most 15 seconds before failing; a timed-out call cannot be cancelled."
+  - "search_files and directory_tree visit at most 100,000 entries and return an error rather than a partial result when the cap is reached."
+  - "In the Docker image, all directories must be mounted under /projects by default."
+lastUpdated: "2026-11-16"
+x-classification:
+  category: other

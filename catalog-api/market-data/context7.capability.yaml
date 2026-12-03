@@ -1,0 +1,61 @@
+# Real public capability, researched 2026-11-16. Sources:
+#   - https://api.github.com/repos/upstash/context7 (repositoryId 955620917, license MIT, not archived, topics, homepage)
+#   - https://github.com/upstash/context7 (README: description, MCP tools resolve-library-id / query-docs, remote URL,
+#     API key note, disclaimer, MIT)
+#   - https://github.com/upstash/context7/blob/master/packages/mcp/README.md (Node.js >= v20.18.1, API key optional,
+#     client install guides)
+#   - https://github.com/upstash/context7/blob/master/packages/mcp/src/index.ts (--api-key flag / CONTEXT7_API_KEY; runs without a key)
+#   - https://context7.com/docs/resources/developer (--transport stdio|http, --port default 3000, CONTEXT7_API_KEY)
+#   - https://registry.npmjs.org/@upstash%2Fcontext7-mcp/latest (version 4.7.1, MIT, engines node >=20.18.1)
+#   - https://registry.modelcontextprotocol.io/v0/servers?search=io.github.upstash/context7&version=latest
+#     (version 4.7.1, status active, npm stdio package, remote https://mcp.context7.com/mcp over streamable-http)
+# x-classification assigned by Mission 2 using standard 2.3.
+# Judgement calls:
+#   - The MCPB bundle listed in the registry is not recorded as a separate publication (no matching publications.kind).
+#   - No costInformation: the README mentions a free API key for higher rate limits but no pricing page was fetched.
+#   - Category knowledge_retrieval (it retrieves documentation into context) rather than software_engineering;
+#     the coding use is recorded in keywords.
+schemaVersion: "0.1"
+id: upstash/context7
+name: Context7 MCP
+capabilityType: mcp_server
+description: >-
+  Context7 MCP server by Upstash. It pulls up-to-date, version-specific library documentation and code examples
+  from the source into a coding agent's context, so the agent avoids outdated examples and hallucinated APIs.
+  Available as a hosted remote server or a local npm package.
+source:
+  type: repository
+  url: https://github.com/upstash/context7
+  path: packages/mcp
+  repositoryId: "955620917"
+publications:
+  - { kind: registry_entry, locator: io.github.upstash/context7, nativeVersion: "4.7.1", versionScheme: semver, status: active }
+  - { kind: package, locator: pkg:npm/%40upstash/context7-mcp, nativeName: "@upstash/context7-mcp", nativeVersion: "4.7.1", versionScheme: semver }
+  - { kind: hosted_endpoint, locator: "https://mcp.context7.com/mcp" }
+owner: { name: Upstash, contact: https://github.com/upstash/context7/issues, affiliation: external }
+license: { expression: MIT, scope: repository }
+riskTier: unassessed
+documentation: https://context7.com/docs
+interfaces:
+  - type: mcp
+    transport: stdio
+  - type: mcp
+    transport: streamable-http
+runtime:
+  - { kind: local_process, detail: "Node.js >=20.18.1, npx -y @upstash/context7-mcp (stdio by default; --transport http serves /mcp on port 3000)" }
+  - { kind: hosted_service, detail: "https://mcp.context7.com/mcp, API key sent as Authorization: Bearer header" }
+setup:
+  - { name: CONTEXT7_API_KEY, description: "Context7 API key for the stdio transport (alternative to --api-key). Optional; gives higher rate limits and access to private repositories.", secret: true, required: false }
+supportedUseCases:
+  - { title: Resolve a library ID, description: "Resolve a general library name into a Context7-compatible library ID (resolve-library-id)." }
+  - { title: Query library documentation, description: "Retrieve up-to-date documentation and code examples for a library ID, optionally for a specific version (query-docs)." }
+keywords: [documentation, libraries, code-examples, llm, mcp, mcp-server, vibe-coding, coding-assistant]
+platformCompatibility: [cursor, claude-code, claude-desktop, vs-code, zed, gemini-cli, opencode, codex, jetbrains, roo-code, kiro, amp]
+limitations:
+  - "Library documentation is community-contributed; Upstash does not guarantee its accuracy, completeness or security."
+  - "The repository holds only the MCP server source; the API backend, parsing engine and crawling engine are private."
+  - "Without an API key, lower rate limits apply and private repositories are not available."
+lastUpdated: "2026-11-16"
+x-classification:
+  category: knowledge_retrieval
+  subcategories: [knowledge_retrieval.rag, knowledge_retrieval.web_search]

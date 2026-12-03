@@ -1,0 +1,83 @@
+# Real public capability, researched 2026-11-16. Sources:
+#   - https://api.github.com/repos/block/goose (redirects to aaif-goose/goose: numeric id 846698999, license Apache-2.0, not archived, homepage goose-docs.ai)
+#   - https://raw.githubusercontent.com/aaif-goose/goose/HEAD/README.md (general-purpose agent; desktop app, CLI and API; 15+ providers; MCP extensions; part of AAIF at the Linux Foundation)
+#   - https://api.github.com/repos/aaif-goose/goose/releases/latest (release tag v1.59.2, 2026-11-16)
+#   - https://goose-docs.ai/docs/getting-started/installation (desktop and CLI on macOS, Linux, Windows; install methods)
+#   - https://goose-docs.ai/docs/getting-started/providers (GOOSE_PROVIDER, GOOSE_MODEL and provider API key variables)
+# x-classification assigned by Mission 2 using standard 2.3.
+# Judgement calls:
+#   - goose describes itself as "a general-purpose AI agent" and an "extensible AI agent" that can install, execute,
+#     edit and test; it plans and runs tasks with tools (MCP extensions), so it is recorded as an agent.
+#   - Main category software_engineering, based on the repository description (install, execute, edit and test, beyond
+#     code suggestions); its non-coding uses (research, writing, automation, data analysis) are recorded as keywords (rule 2.3.5).
+#   - The project's release tags carry a "v" prefix (v1.59.2), so capabilityVersion is omitted and the tag is recorded
+#     as publications.nativeVersion.
+#   - The README mentions an API to embed goose, but no OpenAPI document URL was fetched, so no openapi interface is recorded.
+#   - Project moved from github.com/block/goose to github.com/aaif-goose/goose; the namespace follows the current owner.
+schemaVersion: "0.1"
+id: aaif-goose/goose
+name: goose
+capabilityType: agent
+description: >-
+  Open source, extensible, general-purpose AI agent that runs on your machine. Goes beyond code suggestions to install,
+  execute, edit and test, and is also used for research, writing, automation and data analysis. Available as a native
+  desktop app and a CLI, works with 15+ LLM providers, and connects to 70+ extensions through the Model Context Protocol.
+source:
+  type: repository
+  url: https://github.com/aaif-goose/goose
+  repositoryId: "846698999"
+publications:
+  - kind: other
+    locator: https://github.com/aaif-goose/goose/releases/tag/v1.59.2
+    nativeName: goose
+    nativeVersion: "v1.59.2"
+    versionScheme: tag
+owner:
+  name: aaif-goose (goose project, part of the Agentic AI Foundation at the Linux Foundation)
+  contact: https://github.com/aaif-goose/goose/issues
+  affiliation: external
+license:
+  expression: Apache-2.0
+  scope: repository
+documentation: https://goose-docs.ai/docs/category/getting-started
+riskTier: unassessed
+interfaces:
+  - type: cli
+    description: goose CLI for terminal workflows (installed with the download_cli.sh script or brew install block-goose-cli; updated with goose update).
+  - type: ui
+    description: Native desktop app for macOS, Linux and Windows.
+runtime:
+  - kind: local_process
+    detail: Desktop app or CLI running on the user's machine (built in Rust).
+setup:
+  - name: GOOSE_PROVIDER
+    description: Selects the LLM provider.
+    secret: false
+    required: false
+  - name: GOOSE_MODEL
+    description: Selects the model.
+    secret: false
+    required: false
+  - name: ANTHROPIC_API_KEY
+    description: Anthropic API key, when Anthropic is the provider.
+    secret: true
+    required: false
+  - name: OPENAI_API_KEY
+    description: OpenAI API key, when OpenAI is the provider; detected by the installer during configuration.
+    secret: true
+    required: false
+  - name: GOOGLE_API_KEY
+    description: Required when configuring the Google Gemini provider.
+    secret: true
+    required: false
+supportedUseCases:
+  - title: Coding tasks on the local machine
+    description: Install, execute, edit and test code with any LLM.
+  - title: General-purpose task automation
+    description: Research, writing, automation and data analysis, extended through MCP extensions.
+keywords: [general-purpose-agent, desktop-app, mcp, research, writing, automation, data-analysis, rust]
+platformCompatibility: [macos, linux, windows]
+lastUpdated: "2026-11-16"
+x-classification:
+  category: software_engineering
+  subcategories: [software_engineering.code_generation, software_engineering.testing]
