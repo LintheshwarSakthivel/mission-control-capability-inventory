@@ -352,6 +352,38 @@ export async function listCategories() {
   })
 }
 
+// ---------------------------------------------------------------------
+// Embeddings (db/002_embedding.sql). The embedding server builds the text and
+// the vector; this only reads what it needs and stores what it returns.
+// ---------------------------------------------------------------------
+
+// Every capability as a manifest, with the hash of the text its stored vector
+// was made from (undefined when it has no vector yet).
+export async function listForEmbedding() {
+  const rows = await prisma.capability.findMany({
+    include: { ...CHILDREN, capability_embedding: { select: { content_hash: true } } },
+    orderBy: { id: 'asc' },
+  })
+  return rows.map((r) => ({ pk: r.pk, manifest: toManifest(r), contentHash: r.capability_embedding?.content_hash }))
+}
+
+// id -> name for those of the given ids that are in the catalogue.
+export async function capabilityNames(ids: string[]) {
+  if (!ids.length) return {}
+  const rows = await prisma.capability.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })
+  return Object.fromEntries(rows.map((r) => [r.id, r.name]))
+}
+
+// Inserts or replaces a capability's vector. Raw SQL: Prisma cannot write the vector type.
+export async function saveEmbedding(pk: bigint, model: string, contentHash: string, embedding: number[]) {
+  await prisma.$executeRaw`
+    INSERT INTO catalog.capability_embedding (capability_pk, model, content_hash, embedding, embedded_at)
+    VALUES (${pk}, ${model}, ${contentHash}, ${JSON.stringify(embedding)}::public.vector, now())
+    ON CONFLICT (capability_pk) DO UPDATE
+      SET model = EXCLUDED.model, content_hash = EXCLUDED.content_hash,
+          embedding = EXCLUDED.embedding, embedded_at = EXCLUDED.embedded_at`
+}
+
 // Lookups for the consistency checks (5.3).
 export const catalogue: Catalogue = {
   async exists(id) {

@@ -11,9 +11,11 @@ Mission 4's *AI Capability Standards v0.1* (`Mission4-Capability-Standards-v0.1-
 
 Start them in this order: **database → backend → frontend**.
 
-## Full Docker setup (DB + API + UI + seed)
+## Full Docker setup (DB + API + UI + seed + embeddings)
 
-This starts the full stack and runs both seed commands before the API starts.
+This starts the full stack and runs both seed commands before the API starts. It also starts the
+embedding server, but embeds nothing: the embedding fill is only run by hand with `npm run embed`
+(see "Load data").
 
 ```sh
 docker compose --profile app up --build
@@ -23,6 +25,11 @@ Services:
 - Postgres on `127.0.0.1:5432`
 - API on `http://127.0.0.1:3000`
 - UI on `http://127.0.0.1:5173`
+- Embedding server on `http://127.0.0.1:8000`
+
+The first start downloads about 1.2 GB of model weights, and the model runs on the CPU inside Docker,
+so the embedding server can take several minutes to become healthy. Give Docker at least 6 GB of
+memory. The API and UI do not wait for it.
 
 Stop everything:
 
@@ -48,6 +55,18 @@ docker compose --profile app down -v
 the `.env` files, installs dependencies and generates the Prisma client. Records that already exist
 are skipped when loading data. Press **Ctrl+C** to stop the API and UI; the database keeps running.
 Logs go to `logs/` (`api.log`, `ui.log`, `seed.log`).
+
+The embedding flow writes two more files there, one JSON object per line:
+
+| File | Written by | Events |
+|---|---|---|
+| `logs/embed.log` | `npm run embed` | `run_start`, `post` (each request to the embedding server), `capability` (id, hash and the embedded text), `insert` (each database insert), `run_end` |
+| `logs/embedding-server.log` | the embedding server | `startup`, `request`, `capability` (id, hash, text and `embedded` / `unchanged` / `dry_run` / `failed`), `request_end`, `embeddings` |
+
+Each run of `npm run embed` has a `runId` that appears in both files, so one run can be followed across
+the two services: `grep <runId> logs/embed.log logs/embedding-server.log`. Vectors are never logged.
+The files grow by append; delete them when they are no longer needed. `LOG_DIR` in either service's
+`.env` moves its file elsewhere.
 
 The sections below do the same steps by hand.
 
@@ -86,7 +105,10 @@ docker compose ps          # wait until mission2-catalog-db shows "healthy"
 
 On the **first start with an empty volume**, Postgres runs every file in `db/`:
 `db/001_schema.sql` creates the `catalog` schema, tables, enums, indexes, the search trigger and the
-[Proposal] categories. These scripts do **not** run again on later starts.
+[Proposal] categories; `db/002_embedding.sql` enables the pgvector extension and creates
+`capability_embedding` (one 1024-length vector per capability, for a future meaning-based search;
+filled by `npm run embed`, see "Load data"). These scripts do **not** run again on later starts. The database image is
+`pgvector/pgvector:pg16-trixie` because `002` needs the extension.
 
 ### Stop, reset, connect
 
@@ -127,6 +149,17 @@ npm run seed:market-data   # 15 real public capabilities (market-data/); each fi
 
 Both use the same validation as `POST /capabilities`. Records that already exist are skipped.
 To only validate a folder without storing anything: `npx tsx src/seed.ts market-data --check`.
+
+To fill the embedding table for the stored capabilities (the embedding server must be running, see
+`embedding-server/README.md`):
+
+```sh
+npm run embed              # fill capability_embedding
+npm run embed -- --check   # show the text that would be embedded, without embedding or storing
+npm run embed -- --force   # embed everything again
+```
+
+Capabilities whose text has not changed are skipped, so it is safe to re-run after seeding or updates.
 
 ### Run
 
@@ -175,6 +208,12 @@ There is no DELETE: ids are never removed or reused (standard 4.2).
 | `DATABASE_URL` | `catalog-api/.env` | none (required) |
 | `HOST` | environment | `127.0.0.1` |
 | `PORT` | environment | `3000` |
+| `EMBEDDING_URL` | `catalog-api/.env` | `http://127.0.0.1:8000` |
+| `EMBEDDING_MODEL` | `catalog-api/.env`, and the root `.env` for Docker | `microsoft/harrier-oss-v1-0.6b` |
+| `EMBEDDING_PORT` | root `.env` (port Docker publishes the embedding server on) | `8000` |
+
+Each folder has a `.env.example` listing its settings. `embedding-server/README.md` covers that
+server's own settings.
 
 ### Tests
 
@@ -261,14 +300,17 @@ docker exec -i mission2-catalog-db psql -U catalog_admin -d capability_catalog <
 
 ```
 db/001_schema.sql            database schema (runs on first start)
+db/002_embedding.sql         pgvector extension and the embedding table (runs on first start)
 docker-compose.yml, .env     database container and its password
 catalog-api/
   src/manifest/              validator for the standard (stages, completeness, update rules)
   src/app.ts, repository.ts  HTTP routes and database access
+  src/embed.ts               `npm run embed`: sends capabilities to the embedding server, stores the vectors
   examples/                  the 3 examples from the standard (1.4)
   market-data/               15 researched real capabilities
   openapi.yaml               API contract
   test/                      tests
 catalog-ui/                  React UI
+embedding-server/            Python model server; turns capabilities into text and vectors
 backups/                     code and database backups
 ```

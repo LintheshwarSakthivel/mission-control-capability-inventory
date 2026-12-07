@@ -60,6 +60,7 @@ model capability {
   extensions                   Json                     @default("{}")
   search_vector                Unsupported("tsvector")?
   capability_dependency        capability_dependency[]
+  capability_embedding         capability_embedding?
   capability_interface         capability_interface[]
   capability_publication       capability_publication[]
   capability_runtime           capability_runtime[]
@@ -172,6 +173,17 @@ model subcategory {
   category      category @relation(fields: [category_code], references: [code], onDelete: NoAction, onUpdate: NoAction)
 
   @@id([category_code, code])
+}
+
+model capability_embedding {
+  capability_pk BigInt                @id
+  model         String
+  content_hash  String
+  embedding     Unsupported("vector")
+  embedded_at   DateTime              @default(now()) @db.Timestamptz(6)
+  capability    capability            @relation(fields: [capability_pk], references: [pk], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([embedding], map: "capability_embedding_hnsw_idx")
 }
 
 enum affiliation {

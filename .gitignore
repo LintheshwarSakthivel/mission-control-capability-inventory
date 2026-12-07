@@ -5,3 +5,5 @@ logs
 backups
 
 .DS_Store
+.venv
+__pycache__

@@ -12,7 +12,8 @@
     "dev": "tsx watch src/server.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "seed:market-data": "tsx src/seed.ts market-data"
+    "seed:market-data": "tsx src/seed.ts market-data",
+    "embed": "tsx src/embed.ts"
   },
   "type": "module",
   "private": true,

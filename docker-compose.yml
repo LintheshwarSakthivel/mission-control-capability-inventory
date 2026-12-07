@@ -1,6 +1,7 @@
 services:
   postgres:
-    image: postgres:16
+    # PostgreSQL 16 with the pgvector extension (needed by db/002_embedding.sql)
+    image: pgvector/pgvector:pg16-trixie
     container_name: mission2-catalog-db
     restart: unless-stopped
     environment:
@@ -58,6 +59,32 @@ services:
         condition: service_started
     ports:
       - "127.0.0.1:5173:5173"
+  embedding-server:
+    # Not started by plain `docker compose up`. Starts with the full stack (--profile app),
+    # or alone: docker compose --profile embedding up -d --build embedding-server
+    # Starting it embeds nothing: the fill is only run by hand (`npm run embed` in catalog-api/).
+    profiles: ["app", "embedding"]
+    build:
+      context: ./embedding-server
+      dockerfile: Dockerfile
+    environment:
+      MODEL_ID: ${EMBEDDING_MODEL:-microsoft/harrier-oss-v1-0.6b}
+      LOG_DIR: /logs
+    ports:
+      - "127.0.0.1:${EMBEDDING_PORT:-8000}:8000"
+    volumes:
+      # embedding-server.log lands in the repository's logs/ folder.
+      - ./logs:/logs
+      # Keeps the downloaded model weights (about 1.2 GB) between restarts.
+      - hf-cache:/root/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      # The first start downloads the model.
+      start_period: 10m
 
 volumes:
   catalog-data:
+  hf-cache:
