@@ -90,6 +90,72 @@ paths:
         '415': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/ValidationProblem' }
 
+  /capabilities/search:
+    post:
+      summary: Find capabilities by meaning
+      operationId: searchCapabilities
+      description: >
+        Not part of the standard. Returns the capabilities whose stored embedding is
+        closest to the given vector, best first. The vector must be made by the same
+        model as the stored ones, in the same way: the embedding server's
+        POST /v1/capability-embeddings. Never returned: retired capabilities, and
+        capabilities with no embedding for the model (a new capability has none until
+        the embedding fill has run). A model with no stored embeddings gives an empty
+        list. Scores are raw cosine similarities; no threshold is applied. Read the
+        full record of a result with GET /capabilities/{namespace}/{name}.
+      parameters:
+        - name: X-Run-Id
+          in: header
+          description: Optional. Written to the API's log line for the search, to follow one call across services.
+          schema: { type: string, examples: [mcp-1a2b3c4d] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [embedding]
+              additionalProperties: false
+              properties:
+                embedding:
+                  type: array
+                  description: The query vector. Every value must be a finite number.
+                  minItems: 1024
+                  maxItems: 1024
+                  items: { type: number }
+                model:
+                  type: string
+                  minLength: 1
+                  description: Model the vector was made with. Defaults to the API's EMBEDDING_MODEL.
+                  examples: [microsoft/harrier-oss-v1-0.6b]
+                limit: { type: integer, minimum: 1, maximum: 100, default: 5 }
+      responses:
+        '200':
+          description: Matches, best first. Fewer than `limit`, or none, when fewer capabilities qualify.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, score]
+                      properties:
+                        id: { type: string, description: Capability id (namespace/name)., examples: [stripe/stripe-mcp] }
+                        score: { type: number, description: Cosine similarity; 1 is the same direction., examples: [0.71] }
+        '400':
+          description: >
+            The body is not valid JSON or not an object, has an unknown field, or
+            embedding, model or limit is wrong. `detail` names the field.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
+
   /capabilities/{namespace}/{name}:
     parameters:
       - $ref: '#/components/parameters/Namespace'
@@ -97,6 +163,11 @@ paths:
     get:
       summary: Get one capability
       operationId: getCapability
+      parameters:
+        - name: X-Run-Id
+          in: header
+          description: Optional. Written to the API's log line for the read, to follow one call across services.
+          schema: { type: string, examples: [mcp-1a2b3c4d] }
       description: The id is namespace/name, e.g. microsoft/playwright-mcp.
       responses:
         '200':

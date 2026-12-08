@@ -1,6 +1,7 @@
 # Embedding logic
 
-How a stored capability becomes a row in `catalog.capability_embedding`.
+How a stored capability becomes a row in `catalog.capability_embedding`, and how that table is
+searched.
 
 ## In one line
 
@@ -118,6 +119,61 @@ ON CONFLICT (capability_pk) DO UPDATE
 ```
 
 The vector is passed as text in pgvector's format: `[0.05029297,-0.059570312,...]`.
+
+## Search: `POST /capabilities/search`
+
+The only reader of the table. It finds the capabilities closest in meaning to a vector; it embeds
+nothing itself. Not part of the standard.
+
+1. **Text → vector.** The caller (the recommendation-engine MCP server) sends its use case, written
+   in the manifest shape, to the same `POST /v1/capability-embeddings`, with no `contentHash`. The
+   query is therefore embedded exactly like a stored capability, with no query prefix.
+2. **Vector → capabilities.** The caller posts the vector to `POST /capabilities/search` on the
+   catalogue API, one vector per request.
+
+Request:
+
+| Field | Meaning |
+|---|---|
+| `embedding` | The query vector: exactly 1024 finite numbers. Required |
+| `model` | Model that made it. Default: the API's `EMBEDDING_MODEL` |
+| `limit` | How many to return, 1 to 100. Default 5 |
+
+Any other field is rejected. The optional `X-Run-Id` header is written to the API's log line.
+
+Response, best first:
+
+```json
+{ "results": [{ "id": "stripe/stripe-mcp", "score": 0.71 }] }
+```
+
+`score` is the cosine similarity (1 = same direction). No threshold is applied, so an unrelated
+vector still gets its nearest capabilities back; the caller decides what is good enough, and reads a
+result's full record with `GET /capabilities/{namespace}/{name}`.
+
+Query (`searchByEmbedding()` in `catalog-api/src/repository.ts`):
+
+```sql
+SELECT c.id, (1 - (e.embedding <=> $1::public.vector))::float8 AS score
+FROM catalog.capability_embedding e
+JOIN catalog.capability c ON c.pk = e.capability_pk
+WHERE e.model = $2 AND c.lifecycle_status IS DISTINCT FROM 'retired'
+ORDER BY e.embedding <=> $1::public.vector
+LIMIT $3
+```
+
+- **Never returned:** retired capabilities, and capabilities with no row for the model. A capability
+  with no lifecycle status is not retired. Deprecated capabilities are returned.
+- **Unknown model:** `200` with an empty list.
+- **Index.** The HNSW index returns at most `hnsw.ef_search` rows (default 40) before the filters
+  apply, so the query raises it to `max(40, limit * 2)` for its own transaction.
+- **Errors.** `400` with a `detail` naming the field (wrong length, a value that is not a finite
+  number, a bad `limit` or `model`, an unknown field, a body that is not valid JSON); `415` when the
+  body is not JSON.
+- **Log.** One JSON line per search on the API's standard output: `runId`, `model`, `limit`,
+  `results` (count), `durationMs`, `status`. The vector is never logged. Reading a result's record
+  with `GET /capabilities/{namespace}/{name}` writes a `read` line with the same `runId`, the `id`,
+  `durationMs` and `status` (`ok` or `not_found`), so one tool run can be followed to its last step.
 
 ## Example: `ai-platform/incident-triage-agent`
 

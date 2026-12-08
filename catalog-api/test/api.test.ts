@@ -8,6 +8,7 @@ import { after, before, describe, it } from 'node:test'
 import { createApp } from '../src/app.js'
 import { prisma } from '../src/db.js'
 import { parseManifest } from '../src/manifest/parse.js'
+import { EMBEDDING_DIMENSIONS, saveEmbedding } from '../src/repository.js'
 
 let server: Server
 let base: string
@@ -108,6 +109,101 @@ describe('GET /capabilities', () => {
   })
 })
 
+// Uses its own capabilities and made-up vectors under a model name of its own, so it
+// holds whether or not the embedding fill (`npm run embed`) has been run.
+describe('POST /capabilities/search', () => {
+  const MODEL = 'api-test/search-model'
+  const ACTIVE = [1, 2, 3, 4, 5, 6].map((n) => `api-test/search-${n}`)
+  const RETIRED = 'api-test/search-retired'
+
+  // A unit vector `tilt` away from the first axis: its score against QUERY is 1 / sqrt(1 + tilt^2).
+  function vector(axis: number, tilt: number) {
+    const v = new Array<number>(EMBEDDING_DIMENSIONS).fill(0)
+    const length = Math.hypot(1, tilt)
+    v[0] = 1 / length
+    v[axis] += tilt / length
+    return v
+  }
+  const QUERY = vector(0, 0)
+  const vectorOf = (n: number) => vector(n, n * 0.2) // search-1 is the closest to QUERY, search-6 the furthest
+
+  const search = (body: unknown, type = 'application/json') =>
+    call('POST', '/capabilities/search', typeof body === 'string' ? body : JSON.stringify(body), type)
+  const ids = (res: { body: { results: { id: string }[] } }) => res.body.results.map((r) => r.id)
+
+  before(async () => {
+    const manifest = (id: string, extra = '') => SKILL.replace('api-test/echo-skill', id).replace('lifecycleStatus: active\n', extra)
+    for (const id of ACTIVE) assert.equal((await call('POST', '/capabilities', manifest(id))).status, 201)
+    const retired = manifest(RETIRED, 'lifecycleStatus: retired\ndeprecation:\n  reason: Replaced; used to test search.\n')
+    assert.equal((await call('POST', '/capabilities', retired)).status, 201)
+
+    const rows = await prisma.capability.findMany({ where: { id: { in: [...ACTIVE, RETIRED] } }, select: { pk: true, id: true } })
+    for (const { pk, id } of rows) {
+      // The retired one is an exact match for QUERY, so it would come first if it were not left out.
+      const embedding = id === RETIRED ? QUERY : vectorOf(ACTIVE.indexOf(id) + 1)
+      await saveEmbedding(pk, MODEL, `api-test-${id}`, embedding)
+    }
+  })
+
+  it('returns the closest capabilities, best first, as id and score', async () => {
+    const res = await search({ embedding: vectorOf(3), model: MODEL })
+    assert.equal(res.status, 200)
+    assert.equal(res.body.results[0].id, 'api-test/search-3')
+    assert.ok(Math.abs(res.body.results[0].score - 1) < 1e-6)
+    assert.deepEqual(Object.keys(res.body.results[0]).sort(), ['id', 'score'])
+    const scores = res.body.results.map((r: { score: number }) => r.score)
+    assert.deepEqual(scores, [...scores].sort((a, b) => b - a))
+  })
+  it('returns 5 results unless a limit is given', async () => {
+    assert.deepEqual(ids(await search({ embedding: QUERY, model: MODEL })), ACTIVE.slice(0, 5))
+    assert.deepEqual(ids(await search({ embedding: QUERY, model: MODEL, limit: 2 })), ACTIVE.slice(0, 2))
+  })
+  it('never returns a retired capability', async () => {
+    const res = await search({ embedding: QUERY, model: MODEL, limit: 100 })
+    assert.deepEqual(ids(res), ACTIVE)
+  })
+  it('returns nothing for a model with no stored vectors', async () => {
+    const res = await search({ embedding: QUERY, model: 'api-test/no-such-model' })
+    assert.equal(res.status, 200)
+    assert.deepEqual(res.body.results, [])
+  })
+  it('uses the default model when none is given', async () => {
+    const res = await search({ embedding: QUERY })
+    assert.equal(res.status, 200)
+    assert.ok(ids(res).every((id) => !id.startsWith('api-test/')))
+  })
+  it('rejects a wrong body, naming the field', async () => {
+    const rejected = async (body: unknown, detail: RegExp) => {
+      const res = await search(body)
+      assert.equal(res.status, 400)
+      assert.match(res.headers.get('content-type') ?? '', /application\/problem\+json/)
+      assert.match(res.body.detail, detail)
+    }
+    await rejected({}, /embedding is required/)
+    await rejected({ embedding: 'none' }, /embedding must be an array/)
+    await rejected({ embedding: QUERY.slice(1) }, /embedding must hold 1024 numbers, got 1023/)
+    await rejected({ embedding: QUERY.with(7, null as unknown as number) }, /embedding\[7\] is not a finite number/)
+    await rejected(`{"embedding":[1e999,${QUERY.slice(1).join(',')}]}`, /embedding\[0\] is not a finite number/)
+    await rejected({ embedding: QUERY, limit: 0 }, /limit must be an integer from 1 to 100/)
+    await rejected({ embedding: QUERY, limit: 101 }, /limit must be an integer/)
+    await rejected({ embedding: QUERY, limit: 2.5 }, /limit must be an integer/)
+    await rejected({ embedding: QUERY, model: '' }, /model must be a non-empty string/)
+    await rejected({ embedding: QUERY, threshold: 0.5 }, /Unknown field\(s\): threshold/)
+    await rejected([QUERY], /must be a JSON object/)
+    await rejected('{"embedding": [', /not valid JSON/)
+  })
+  it('accepts JSON only', async () => {
+    assert.equal((await search('embedding: []', 'application/yaml')).status, 415)
+  })
+  it('answers 15 searches at once', async () => {
+    const all = await Promise.all(Array.from({ length: 15 }, (_, i) => search({ embedding: vectorOf((i % 6) + 1), model: MODEL })))
+    all.forEach((res, i) => {
+      assert.equal(res.status, 200)
+      assert.equal(res.body.results[0].id, ACTIVE[i % 6])
+    })
+  })
+})
+
 describe('POST /capabilities', () => {
   it('stores a valid manifest and returns its findings', async () => {
     const res = await call('POST', '/capabilities', SKILL)
@@ -181,6 +277,23 @@ describe('other routes', () => {
     const res = await call('GET', '/categories')
     assert.equal(res.body.data.length, 12)
     assert.match(res.body.note, /Proposal/)
+  })
+  it('logs a search and a read with the caller\'s X-Run-Id', async (t) => {
+    const lines: Record<string, unknown>[] = []
+    t.mock.method(console, 'log', (line: string) => { lines.push(JSON.parse(line)) })
+    const headers = { 'X-Run-Id': 'mcp-apitest1' }
+    await fetch(`${base}/capabilities/microsoft/playwright-mcp`, { headers })
+    await fetch(`${base}/capabilities/api-test/missing`, { headers })
+    await fetch(`${base}/capabilities/microsoft/playwright-mcp`)
+    await fetch(`${base}/capabilities/search`, { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: '{}' })
+    const seen = lines.map(({ event, runId, id, status }) => ({ event, runId, id, status }))
+    assert.deepEqual(seen, [
+      { event: 'read', runId: 'mcp-apitest1', id: 'microsoft/playwright-mcp', status: 'ok' },
+      { event: 'read', runId: 'mcp-apitest1', id: 'api-test/missing', status: 'not_found' },
+      { event: 'read', runId: null, id: 'microsoft/playwright-mcp', status: 'ok' },
+      { event: 'search', runId: 'mcp-apitest1', id: undefined, status: 'failed' },
+    ])
+    assert.ok(lines.every((line) => typeof line.durationMs === 'number' && line.service === 'catalog-api'))
   })
   it('has no DELETE (ids are never reused, 4.2)', async () => {
     assert.equal((await call('DELETE', '/capabilities/api-test/echo-skill')).status, 404)

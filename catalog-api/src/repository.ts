@@ -384,6 +384,34 @@ export async function saveEmbedding(pk: bigint, model: string, contentHash: stri
           embedding = EXCLUDED.embedding, embedded_at = EXCLUDED.embedded_at`
 }
 
+// Must match vector(1024) in db/002_embedding.sql.
+export const EMBEDDING_DIMENSIONS = 1024
+
+export interface SearchResult {
+  id: string
+  score: number
+}
+
+// The capabilities closest in meaning to a vector, best first. score is the cosine
+// similarity (1 = same direction). Left out: retired capabilities, and vectors made
+// by another model, which are not comparable. A capability with no lifecycle status
+// is not retired, hence IS DISTINCT FROM.
+export async function searchByEmbedding(embedding: number[], model: string, limit: number): Promise<SearchResult[]> {
+  const vector = JSON.stringify(embedding)
+  return prisma.$transaction(async (tx) => {
+    // The HNSW index returns at most hnsw.ef_search rows (default 40) before the
+    // filters below apply; raised for this transaction only.
+    await tx.$executeRaw`SELECT set_config('hnsw.ef_search', ${String(Math.max(40, limit * 2))}, true)`
+    return tx.$queryRaw<SearchResult[]>`
+      SELECT c.id, (1 - (e.embedding <=> ${vector}::public.vector))::float8 AS score
+      FROM catalog.capability_embedding e
+      JOIN catalog.capability c ON c.pk = e.capability_pk
+      WHERE e.model = ${model} AND c.lifecycle_status IS DISTINCT FROM 'retired'
+      ORDER BY e.embedding <=> ${vector}::public.vector
+      LIMIT ${limit}`
+  })
+}
+
 // Lookups for the consistency checks (5.3).
 export const catalogue: Catalogue = {
   async exists(id) {

@@ -106,8 +106,8 @@ docker compose ps          # wait until mission2-catalog-db shows "healthy"
 On the **first start with an empty volume**, Postgres runs every file in `db/`:
 `db/001_schema.sql` creates the `catalog` schema, tables, enums, indexes, the search trigger and the
 [Proposal] categories; `db/002_embedding.sql` enables the pgvector extension and creates
-`capability_embedding` (one 1024-length vector per capability, for a future meaning-based search;
-filled by `npm run embed`, see "Load data"). These scripts do **not** run again on later starts. The database image is
+`capability_embedding` (one 1024-length vector per capability, used by the meaning-based search
+`POST /capabilities/search`; filled by `npm run embed`, see "Load data"). These scripts do **not** run again on later starts. The database image is
 `pgvector/pgvector:pg16-trixie` because `002` needs the extension.
 
 ### Stop, reset, connect
@@ -194,6 +194,7 @@ The full contract is in `catalog-api/openapi.yaml` (it can be imported into Post
 | `GET /health` | API and database status |
 | `GET /capabilities` | List. Filters: `capabilityType`, `category`, `interfaceType`, `runtimeKind`, `affiliation`, `lifecycleStatus`, `maturity`, `costModel`, `riskTier`, `sourceType`, `platform`. Search: `q`. Paging: `limit` (max 100), `offset` |
 | `POST /capabilities` | Add a manifest. Any validation error → 422 (409 for a duplicate id) with the findings |
+| `POST /capabilities/search` | Meaning-based search (not part of the standard). Body: `embedding` (1024 numbers), optional `model` and `limit` (1 to 100, default 5). Returns `{ "results": [{ "id", "score" }] }`, best first. See `embedding-logic.md` |
 | `GET /capabilities/{namespace}/{name}` | One record with its completeness level |
 | `PUT /capabilities/{namespace}/{name}` | Replace a record (the standard's update rules apply) |
 | `GET /capabilities/{namespace}/{name}/validation` | Re-validate a stored record |

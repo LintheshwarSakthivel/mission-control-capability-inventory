@@ -11,7 +11,8 @@ import {
 import { ID_PATTERN, type Finding } from './manifest/types.js'
 import { validateManifest } from './manifest/validate.js'
 import {
-  catalogue, createCapability, databaseReachable, getCapability, listCapabilities, listCategories, replaceCapability,
+  catalogue, createCapability, databaseReachable, EMBEDDING_DIMENSIONS, getCapability, listCapabilities, listCategories,
+  replaceCapability, searchByEmbedding,
   type Filters,
 } from './repository.js'
 
@@ -112,6 +113,51 @@ function rejectIfInvalid(valid: boolean, findings: Finding[]) {
 }
 
 // ---------------------------------------------------------------------
+// Meaning-based search (not part of the standard)
+// ---------------------------------------------------------------------
+
+const SEARCH_FIELDS = new Set(['embedding', 'model', 'limit'])
+const DEFAULT_SEARCH_LIMIT = 5
+const MAX_SEARCH_LIMIT = 100
+
+// The checked body of a search. Each message names the field, because the caller
+// (an MCP tool) passes it on as it is.
+function searchRequest(req: Request) {
+  if (!req.is('application/json')) throw new Problem(415, 'Unsupported media type', 'Send the search as JSON (application/json)')
+  const body: unknown = req.body
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) throw badRequest('The body must be a JSON object')
+  const unknown = Object.keys(body).filter((key) => !SEARCH_FIELDS.has(key))
+  if (unknown.length) throw badRequest(`Unknown field(s): ${unknown.join(', ')}`)
+  const { embedding, model, limit } = body as Record<string, unknown>
+
+  if (embedding === undefined) throw badRequest('embedding is required')
+  if (!Array.isArray(embedding)) throw badRequest(`embedding must be an array of ${EMBEDDING_DIMENSIONS} numbers`)
+  if (embedding.length !== EMBEDDING_DIMENSIONS) {
+    throw badRequest(`embedding must hold ${EMBEDDING_DIMENSIONS} numbers, got ${embedding.length}`)
+  }
+  const bad = embedding.findIndex((n) => typeof n !== 'number' || !Number.isFinite(n))
+  if (bad !== -1) throw badRequest(`embedding[${bad}] is not a finite number`)
+  if (model !== undefined && (typeof model !== 'string' || !model)) throw badRequest('model must be a non-empty string')
+  if (limit !== undefined && (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1 || limit > MAX_SEARCH_LIMIT)) {
+    throw badRequest(`limit must be an integer from 1 to ${MAX_SEARCH_LIMIT}`)
+  }
+  return {
+    embedding: embedding as number[],
+    model: (model as string | undefined) ?? process.env.EMBEDDING_MODEL ?? 'microsoft/harrier-oss-v1-0.6b',
+    limit: (limit as number | undefined) ?? DEFAULT_SEARCH_LIMIT,
+  }
+}
+
+// One JSON line on standard output (logs/api.log under run.sh, `docker logs` under
+// Compose) per search and per read of one record: the calls an MCP tool run makes.
+// runId is the caller's X-Run-Id header, which links the line to the caller's own
+// log and the embedding server's. The vector is never logged.
+function log(event: 'search' | 'read', req: Request, fields: Record<string, unknown>) {
+  const runId = req.get('x-run-id') || null
+  console.log(JSON.stringify({ time: new Date().toISOString(), service: 'catalog-api', event, runId, ...fields }))
+}
+
+// ---------------------------------------------------------------------
 // Routes
 // ---------------------------------------------------------------------
 
@@ -160,9 +206,24 @@ export function createApp() {
     res.status(201).location(`/capabilities/${manifest.id as string}`).json({ manifest, completeness: result.completeness, findings })
   })
 
+  app.post('/capabilities/search', express.json({ limit: '1mb' }), async (req, res) => {
+    const start = Date.now()
+    try {
+      const { embedding, model, limit } = searchRequest(req)
+      const results = await searchByEmbedding(embedding, model, limit)
+      log('search', req, { model, limit, results: results.length, durationMs: Date.now() - start, status: 'ok' })
+      res.json({ results })
+    } catch (error) {
+      log('search', req, { durationMs: Date.now() - start, status: 'failed', error: error instanceof Error ? error.message : String(error) })
+      throw error
+    }
+  })
+
   app.get('/capabilities/:namespace/:name', async (req, res) => {
+    const start = Date.now()
     const id = pathId(req)
     const manifest = await getCapability(id)
+    log('read', req, { id, durationMs: Date.now() - start, status: manifest ? 'ok' : 'not_found' })
     if (!manifest) throw notFound(id)
     res.json({ manifest, completeness: completeness(manifest) })
   })
@@ -209,7 +270,8 @@ export function createApp() {
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     let problem: Problem
     if (err instanceof Problem) problem = err
-    else if ((err as { type?: string }).type === 'entity.too.large') problem = new Problem(413, 'Payload too large', 'Manifests can be at most 1 MB')
+    else if ((err as { type?: string }).type === 'entity.too.large') problem = new Problem(413, 'Payload too large', 'Request bodies can be at most 1 MB')
+    else if ((err as { type?: string }).type === 'entity.parse.failed') problem = badRequest('The body is not valid JSON')
     else {
       console.error(err)
       problem = new Problem(500, 'Internal server error')
