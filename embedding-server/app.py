@@ -66,6 +66,10 @@ class EmbeddingRequest(BaseModel):
     input: str | list[str]
 
 
+class UseCaseEmbeddingRequest(BaseModel):
+    manifests: list[dict]
+
+
 @app.get("/health")
 def health():
     return {
@@ -97,6 +101,52 @@ def embeddings(request: EmbeddingRequest, x_run_id: str | None = Header(default=
         "data": [
             {"object": "embedding", "index": i, "embedding": vector.tolist()}
             for i, vector in enumerate(vectors)
+        ],
+    }
+
+
+@app.post("/v1/use-case-embeddings")
+def use_case_embeddings(request: UseCaseEmbeddingRequest, x_run_id: str | None = Header(default=None)):
+    manifests = request.manifests
+    if not manifests:
+        raise HTTPException(400, "manifests is empty")
+
+    contents: list[str] = []
+    for manifest in manifests:
+        if not isinstance(manifest, dict):
+            raise HTTPException(400, "each manifest must be an object")
+        content = embedding_text(manifest)
+        if not content:
+            raise HTTPException(400, "manifest produced empty embedding text")
+        contents.append(content)
+
+    start = time.perf_counter()
+    try:
+        vectors = state["model"].encode(contents, normalize_embeddings=True)
+    except Exception as error:
+        log(
+            "use_case_embeddings",
+            x_run_id,
+            manifests=len(contents),
+            durationMs=elapsed_ms(start),
+            status="failed",
+            error=str(error),
+        )
+        raise HTTPException(500, f"The model failed: {error}") from error
+
+    log(
+        "use_case_embeddings",
+        x_run_id,
+        manifests=len(contents),
+        durationMs=elapsed_ms(start),
+        status="ok",
+    )
+    return {
+        "model": MODEL_ID,
+        "dimensions": state["model"].get_embedding_dimension(),
+        "data": [
+            {"content": content, "embedding": vector.tolist()}
+            for content, vector in zip(contents, vectors)
         ],
     }
 

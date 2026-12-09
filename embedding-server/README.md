@@ -11,6 +11,7 @@ Default model: `microsoft/harrier-oss-v1-0.6b` (1024-length vectors, L2-normalis
 |---|---|
 | `GET /health` | `{ "status": "ok", "model": "...", "dimensions": 1024 }` once the model is loaded |
 | `POST /v1/embeddings` | Body `{ "model": "...", "input": "text" \| ["text", ...] }`; returns `data[i].embedding` in input order |
+| `POST /v1/use-case-embeddings` | Body `{ "manifests": [ ... ] }`; returns one `{ content, embedding }` item per manifest |
 | `POST /v1/capability-embeddings` | Takes capability manifests and returns one text, hash and vector per capability (see below) |
 
 `model` is optional; any value other than the loaded model is rejected with 400.
@@ -105,3 +106,41 @@ python app.py
 ```
 
 The first start downloads about 1.2 GB of model weights from Hugging Face.
+
+## Smoke test the endpoints
+
+From the repository root, once the container is running:
+
+```sh
+curl http://127.0.0.1:8000/health
+curl -sS -X POST http://127.0.0.1:8000/v1/embeddings \
+  -H 'content-type: application/json' \
+  -d '{"input":"Mission control capability inventory"}'
+curl -sS -X POST http://127.0.0.1:8000/v1/capability-embeddings \
+  -H 'content-type: application/json' \
+  -d '{"capabilities":[{"manifest":{"id":"test/capability","name":"Test Capability","description":"Checks endpoint behavior","keywords":["test"],"dependencies":[]}}],"dryRun":true}'
+```
+
+What to check:
+
+- `/health` returns `"status":"ok"` with `"dimensions":1024`.
+- `/v1/embeddings` returns one item under `data` and an embedding array of length 1024.
+- `/v1/capability-embeddings` (with `dryRun:true`) returns `embedding: null` and a populated
+  `content`/`contentHash`.
+
+## Seed embeddings into the database
+
+Start `catalog-api` and run the embed command from the repository root:
+
+```sh
+docker compose --profile app up -d catalog-api
+docker compose --profile app exec -e EMBEDDING_URL=http://embedding-server:8000 catalog-api npm run embed
+```
+
+If it fails with `catalog.capability_embedding does not exist`, apply the embedding schema once:
+
+```sh
+docker exec -i mission2-catalog-db psql -U catalog_admin -d capability_catalog -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/002_embedding.sql
+```
+
+Then re-run `npm run embed`.
